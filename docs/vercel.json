@@ -1,12 +1,12 @@
 {
+  "redirects": [
+    { "source": "/dev", "destination": "/", "permanent": true },
+    { "source": "/dev/(.*)", "destination": "/", "permanent": true }
+  ],
   "headers": [
     {
-      "source": "/img/(.*)",
+      "source": "/(img|fonts)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
-    },
-    {
-      "source": "/dev(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
   ]
 }

@@ -25,7 +25,7 @@
         "rule": "cramped-padding",
         "value": "*",
         "files": [
-          "docs/dev/emil/index.html"
+          "docs/index.html"
         ],
         "createdAt": "2026-12-03T13:36:43.769Z",
         "reason": "Claude: copy of motionsites; .faq text inset 24px by children's padding, board boxes hold an image (verified on motionsites renders)"
