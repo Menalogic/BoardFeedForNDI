@@ -64,7 +64,7 @@ public sealed class SendFeedPanel : UserControl
     private readonly ThemedButton _open = new("Open folder", ButtonKind.Secondary) { Visible = false, Padding = new Padding(16, 7, 16, 7) };
     // the preview sits on the window's own colour, so the board's exact shape (and any black bars in it) shows
     // drawn like the board: its exact shape, no smoothing, LED dots when there's room (see BoardPreview)
-    private readonly BoardPreview _preview = new() { Dock = DockStyle.Fill, MinimumSize = new Size(0, 120) };
+    private readonly BoardPreview _preview = new() { Dock = DockStyle.Fill, MinimumSize = new Size(0, 90) };
     // off: the preview shrinks the screen straight to the box (as sharp as the monitor can show it);
     // on: the board's own pixels (e.g. 396 × 192), enlarged, which is exactly what the board gets
     private readonly ToolTip _previewTip = new();
@@ -172,14 +172,22 @@ public sealed class SendFeedPanel : UserControl
         _previewCaption.Anchor = AnchorStyles.None;   // centred under the preview
         Span(_previewCaption);
         Span(_info);
-        for (var i = 0; i < 12; i++) grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        // the line under the preview only takes room while there's something on it (it's the last row, so hiding it
+        // doesn't move the rows above)
+        _info.Visible = false;
+        _info.TextChanged += (_, _) => _info.Visible = _info.Text.Length > 0;
+        // every row above the preview fits its contents; the preview takes the rest (count: intro, 3 source rows, line,
+        // 3 size rows, line, name row, status box = 11)
+        for (var i = 0; i < 11; i++) grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // preview
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         Controls.Add(grid);
         // on a short screen (1366 × 768, or 150 % scaling) the page scrolls rather than squeezing Start feed out of view
         AutoScroll = true;
-        AutoScrollMinSize = new Size(0, (int)(640 * DeviceDpi / 96.0));
+        // ...but only when it really doesn't fit: everything except the preview, plus a small preview
+        _grid = grid;
+        grid.Layout += (_, _) => { if (IsHandleCreated && !IsDisposed) BeginInvoke(FitScroll); };
 
         _refresh.Click += (_, _) =>
         {
@@ -329,6 +337,21 @@ public sealed class SendFeedPanel : UserControl
     }
 
     /// <summary>Long lines wrap to the panel's width instead of running off the edge.</summary>
+    private TableLayoutPanel? _grid;
+
+    /// <summary>The page scrolls only when the window is too short for all the settings and a small preview (the
+    /// preview shrinks first). A fixed minimum used to show a scroll bar even when everything fitted.</summary>
+    private void FitScroll()
+    {
+        if (_grid is not { } grid || IsDisposed) return;
+        var heights = grid.GetRowHeights();
+        var previewRow = grid.GetPositionFromControl(_preview).Row;   // GetRow is -1 for controls placed in order
+        if (previewRow < 0 || previewRow >= heights.Length) return;
+        var needed = heights.Sum() - heights[previewRow] + _preview.MinimumSize.Height + _preview.Margin.Vertical
+                     + grid.Padding.Vertical + Padding.Vertical;
+        if (Math.Abs(AutoScrollMinSize.Height - needed) > 2) AutoScrollMinSize = new Size(0, needed);
+    }
+
     private void FitText()
     {
         var w = Math.Max(200, ClientSize.Width - Padding.Horizontal - 12);
