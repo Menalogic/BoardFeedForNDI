@@ -56,12 +56,12 @@
 
   /* header */
   .top { background: var(--navy); color: var(--on-navy); border-bottom: 1px solid var(--line-navy); }
-  .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
-  .brand { display: flex; align-items: center; gap: 12px; color: var(--white); text-decoration: none; }
-  .brand svg { width: 32px; height: 32px; flex: none; }
-  .brand b { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 88px; }
+  .brand { display: flex; align-items: center; gap: 14px; color: var(--white); text-decoration: none; }
+  .brand svg { width: 52px; height: 52px; flex: none; }
+  .brand b { font-size: 1.625rem; font-weight: 600; letter-spacing: -0.01em; }
   .brand b span { color: var(--orange); }
-  .brand small { color: var(--on-navy-3); font-size: .875rem; }
+  .brand small { color: var(--on-navy-3); font-size: 1.0625rem; }
   .brand:hover { color: var(--white); }
   nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; }
   nav a { color: var(--on-navy-2); text-decoration: none; font-size: .9375rem; display: inline-block; padding: 8px 0; }
@@ -217,6 +217,7 @@
   footer a:hover { color: var(--orange); }
   footer p { margin: 0 0 12px; max-width: 65ch; }
   footer strong { color: var(--white); }
+  @media (max-width: 600px) { .brand svg { width: 44px; height: 44px; } .brand b { font-size: 1.375rem; } .brand small { font-size: .9375rem; } }
 </style>
 </head>
 <body>
