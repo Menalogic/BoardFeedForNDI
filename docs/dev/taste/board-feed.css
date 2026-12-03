@@ -332,3 +332,124 @@ header.nav .nav__logo > span { white-space: nowrap; }
   .download-grid .req-box { gap: var(--s-3); }
 }
 
+
+#hudl .route-panel { padding: var(--s-4) var(--s-5); border-radius: var(--r-lg); }
+#hudl .route li { padding-block: var(--s-2); }
+#hudl .route li strong { font-size: var(--t-card); }
+#hudl .camera-example { margin-top: 0; align-self: start; }
+@media (min-width: 1280px) {
+  .hero.hero--split { --ly-h1: 67px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .setup-list > li { min-height: 475px; }
+  .hero.hero--split { --hpadb: 20px; }
+}
+@media (max-width: 639px) {
+  .nav:not(.is-open) .nav__actions + .nav__toggle { margin-inline-start: auto; }
+  #features .section-head { margin-bottom: var(--s-5); }
+  .feature-grid { row-gap: var(--s-2); }
+  .feature-grid .card > .feature-panel { --p-h: 44px; padding: var(--s-1) var(--s-2); }
+  .feature-panel :is(.source-fragment, .file-fragment) { font-size: var(--t-small); }
+  #how .mo-pc__text, #how .mo-pc__steps { gap: var(--s-4); }
+  .faq-grid .faq__item { padding-block: var(--s-1); }
+}
+
+/* The settled FAQ band needs a flat tint and no nested SVG noise. */
+#faq { --g-noise-soft: none; }
+@media (max-width: 639px) {
+  #features .feature-grid .card { gap: var(--s-1); padding-block: var(--s-2); }
+}
+
+#feed-missing { scroll-margin-top: calc(var(--nav) + var(--s-4)); }
+main h3 { font-size: var(--t-card); }
+#how .mo-pc__step h3 { font-size: var(--t-card); }
+#how.is-live > .wrap.mo-pc__grid { align-content: start; padding-top: var(--padt); }
+#receivers .receiver-frame { display: grid; justify-items: stretch; padding-inline: 0; }
+.receiver-flow { gap: var(--gutter); }
+.receiver-flow > div { height: 100%; }
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  align-items: start;
+  column-gap: var(--gutter);
+}
+.faq-grid .faq__item { padding-block: var(--s-3); }
+.download-grid ul, .faq__item ul { padding-inline-start: 0; list-style-position: inside; }
+.download-grid .tip { border: 0; padding: 0; }
+.ui-board-mini {
+  width: 100%;
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--p-surface);
+  color: var(--p-ink);
+}
+.setup-list .ui-board-mini { margin-top: auto; }
+.ui-board-mini strong { font-family: var(--font-mono); }
+.dpf-code { padding: 0; border: 0; background: var(--p-ink); }
+.archive-contents { font-size: var(--t-small); }
+footer.closing > .wrap { grid-template-columns: minmax(0, 1fr); }
+.closing__cta, .closing__links { min-width: 0; }
+.closing__cta .btn:disabled {
+  max-width: 100%;
+  white-space: normal;
+  background: transparent;
+}
+.footer__col a { overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .nav__bar > * { min-width: 0; }
+  .faq-grid { grid-template-columns: minmax(0, 1fr); }
+  .faq-grid .faq__item { padding-block: var(--s-1); }
+  #dpf { --hm: 1; }
+  .closing__links .footer__col { grid-column: span 6; }
+}
+@media (max-width: 359px) {
+  header.nav .nav__bar { width: calc(100% - 2 * var(--gut)); }
+  header.nav .nav__logo { font-size: 18px; gap: var(--s-1); }
+  header.nav .nav__logo small { font-size: 12px; }
+}
+
+.dpf-grid .card h3, .faq__item h3, .download-grid h3, .setup-list h3 { font-size: var(--t-card); }
+
+#receivers .receiver-frame::before { content: none; }
+#receivers .receiver-flow { grid-area: 1 / 1; max-width: none; }
+#receivers [data-fx-fallback] {
+  background:
+    repeating-linear-gradient(90deg, #ffffff25 0 2px, transparent 2px 20px),
+    radial-gradient(70% 90% at 76% 13%, #ffd49e, transparent 75%),
+    var(--p-surface) !important;
+}
+.setup-list .ui-board-mini { min-height: 126px; align-content: center; }
+.dpf-code { min-height: 128px; align-content: center; }
+.archive-contents { min-height: 80px; align-content: center; }
+.faq-grid { align-items: stretch; }
+#download .section-head { margin-bottom: var(--s-6); }
+@media (max-width: 639px) {
+  #setup, #dpf { --hm: 2; }
+  #setup .setup-list { flex: 1 0 auto; align-content: space-between; }
+  #features .feature-grid .card {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding-block: 0;
+  }
+  #features .feature-grid .card > .feature-panel { --p-h: 80px; }
+}
+
+#faq { --g-screen: 100svh; }
+@media (max-width: 639px) {
+  #faq { --g-screen: 200lvh; }
+}
+.footer__col a {
+  display: block;
+  width: fit-content;
+  padding-block: var(--s-1);
+}
+.footer__col h3 { font-size: var(--t-body); }
+.download-grid .dl-box { gap: var(--s-2); padding: var(--s-4); }
+.download-grid .facts { row-gap: var(--s-1); }
+@media (max-width: 639px) {
+  .footer__col a { display: grid; align-items: center; min-height: 44px; }
+}

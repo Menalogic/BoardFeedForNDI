@@ -154,27 +154,25 @@
         <h2 id="hudl-h" class="mo-lt__type">Hudl cameras on your video board</h2>
         <p>Add the camera’s Stream URL from the Hudl app. Board Feed sends the RTSP or RTMP picture over NDI® at your board’s size.</p>
         <p>If the camera drops out, the board holds the last picture while Board Feed reconnects. Camera sound is unavailable.</p>
-        <figure class="camera-example frame"><p>Illustrated camera example</p><img src="img/camera-example.webp" srcset="img/camera-example-small.webp 624w, img/camera-example.webp 1188w" sizes="(max-width: 639px) 342px, 520px" alt="Generated view of a basketball game from a high sideline camera." width="1188" height="576" loading="lazy" decoding="async"></figure>
-      </div>
-      <figure class="span-6 start-7 frame route-panel">
-        <ol class="route">
+        <div class="route-panel"><ol class="route">
           <li><span>Camera input</span><strong>Hudl sports camera</strong><code>rtsp:// or rtmp://</code></li>
           <li><span>Board Feed control</span><strong>+ Add a camera stream…</strong><span>Paste the Stream URL</span></li>
           <li><span>Board output</span><strong>Start feed</strong><code>NDI® · 396 × 192 px</code></li>
-        </ol>
-      </figure>
+        </ol></div>
+      </div>
+      <figure class="camera-example frame span-6 start-7"><p>Illustrated camera example</p><img src="img/camera-example.webp" srcset="img/camera-example-small.webp 624w, img/camera-example.webp 1188w" sizes="(max-width: 639px) 342px, 520px" alt="Generated view of a basketball game from a high sideline camera." width="1188" height="576" loading="lazy" decoding="async"></figure>
     </div>
   </section>
 
   <section id="features" class="section ground-surface" aria-labelledby="features-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="features-h">Board controls for game night</h2><p>For schools and venues, whether a coach, a student helper or the AV team runs the board.</p></div>
-      <div class="grid feature-grid"><article class="card span-4"><h3>Exactly the board's size</h3><p>The feed uses the pixel dimensions you type, such as 396 × 192. The picture keeps its shape, with black bars where needed. It's never stretched.</p><div class="panel feature-panel"><div class="size-fragment"><span>Custom size (px)</span><strong>396 × 192</strong></div></div></article>
-<article class="card span-4"><h3>Monitors, windows and cameras</h3><p>Send a whole monitor, one app window (even behind other windows), a USB webcam, or a network camera such as a Hudl sports camera (its RTSP or RTMP stream address).</p><div class="panel feature-panel"><div class="source-fragment"><span>Source</span><strong>Monitor</strong><strong>Window</strong><strong>Webcam</strong><strong>Camera</strong></div></div></article>
-<article class="card span-4"><h3>The DPF file in one click</h3><p>Board Feed makes the <code>.dpf</code> file that tells a Daktronics player which NDI® feed to show. Add it to the player once.</p><div class="panel feature-panel"><div class="file-fragment"><strong>Create DPF file…</strong><code>BF-Name GYM-CONTROL (Board).dpf</code></div></div></article>
-<article class="card span-4"><h3>Send just part of it</h3><p>Choose part of a screen, window, webcam or camera. The box keeps the board's shape, so it fills the board with no black bars.</p><div class="panel feature-panel"><div class="crop-fragment"><span>All of it</span><strong>Part of it</strong></div></div></article>
-<article class="card span-4"><h3>Unzip and run</h3><p>Board Feed runs directly from the zip’s extracted files and includes its own .NET runtime. Keep it on a USB stick if you like. You only need the free NDI® Tools.</p><div class="panel feature-panel"><div class="file-fragment"><span>Windows application</span><code>BoardFeed.exe</code></div></div></article>
-<article class="card span-4"><h3>Local network only</h3><p>No account, no tracking, nothing sent to the internet. It only sends the feed you start, on your own network.</p><div class="panel feature-panel"><div class="file-fragment"><span>Local feed</span><code>GYM-CONTROL (Board)</code></div></div></article></div>
+      <div class="section-head"><h2 id="features-h">Board controls for game night</h2><p>For coaches, student helpers and AV teams at schools and venues.</p></div>
+      <div class="grid feature-grid"><article class="card span-4"><h3>Exact board dimensions</h3><p>The feed uses the pixel dimensions you type, such as 396 × 192. The picture keeps its shape, with black bars where needed. It's never stretched.</p><div class="panel ui ui-board-feature feature-panel"><div class="size-fragment"><span>Custom size (px)</span><strong>396 × 192</strong></div></div></article>
+<article class="card span-4"><h3>Monitors, windows and cameras</h3><p>Send a whole monitor, one app window (even behind other windows), a USB webcam, or a network camera such as a Hudl sports camera (its RTSP or RTMP stream address).</p><div class="panel ui ui-board-feature feature-panel"><div class="source-fragment"><span>Source</span><strong>Monitor</strong><strong>Window</strong><strong>Webcam</strong><strong>Camera</strong></div></div></article>
+<article class="card span-4"><h3>The Daktronics DPF file</h3><p>Board Feed makes the <code>.dpf</code> file that tells a Daktronics player which NDI® feed to show. Add it to the player once.</p><div class="panel ui ui-board-feature feature-panel"><div class="file-fragment"><strong>Create DPF file…</strong><code>BF-Name GYM-CONTROL (Board).dpf</code></div></div></article>
+<article class="card span-4"><h3>The part picker</h3><p>Choose part of a screen, window, webcam or camera. The box keeps the board's shape, so it fills the board with no black bars.</p><div class="panel ui ui-board-feature feature-panel"><div class="crop-fragment"><span>All of it</span><strong>Part of it</strong></div></div></article>
+<article class="card span-4"><h3>Portable Windows app</h3><p>Board Feed runs directly from the zip’s extracted files and includes its own .NET runtime. Keep it on a USB stick if you like. You only need the free NDI® Tools.</p><div class="panel ui ui-board-feature feature-panel"><div class="file-fragment"><span>Windows application</span><code>BoardFeed.exe</code></div></div></article>
+<article class="card span-4"><h3>Network and privacy</h3><p>No account, no tracking, nothing sent to the internet. It only sends the feed you start, on your own network.</p><div class="panel ui ui-board-feature feature-panel"><div class="file-fragment"><span>Local feed</span><code>GYM-CONTROL (Board)</code></div></div></article></div>
     </div>
   </section>
 
@@ -193,10 +191,10 @@
 
   <section id="setup" class="section" aria-labelledby="setup-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="setup-h">Setup before the first game</h2><p>Do these three things once on the Windows PC that will send the feed.</p></div>
-      <ol class="grid setup-list"><li class="card span-4"><span class="step-num" aria-hidden="true">1</span><h3>Install the free NDI® Tools</h3><p>Get them from <a href="https://ndi.video/tools/" rel="noopener">ndi.video/tools</a>. Board Feed needs the NDI® Runtime that comes with it.</p></li>
-<li class="card span-4"><span class="step-num" aria-hidden="true">2</span><h3>Find your board's size in pixels</h3><p>For example, 396 × 192. It's in the board's documentation or its control software, or ask whoever looks after the board.</p></li>
-<li class="card span-4"><span class="step-num" aria-hidden="true">3</span><h3>Download Board Feed, unzip it and open BoardFeed.exe</h3><p>Board Feed is currently unsigned, so Windows may say "Windows protected your PC". If you got it from this page, click <strong>More info</strong>, then <strong>Run anyway</strong>. If a school PC blocks it, ask your IT staff to allow BoardFeed.exe.</p></li></ol>
+      <div class="section-head"><h2 id="setup-h">Windows PC setup</h2><p>Do these three things once on the Windows PC that will send the feed.</p></div>
+      <ol class="grid setup-list"><li class="card span-4"><span class="step-num" aria-hidden="true">1</span><h3>Install the free NDI® Tools</h3><p>Get them from <a href="https://ndi.video/tools/" rel="noopener">ndi.video/tools</a>. Board Feed needs the NDI® Runtime that comes with it.</p><div class="ui ui-board-mini" role="img" aria-label="NDI Tools supplies the runtime Board Feed needs"><span>NDI® Tools</span><strong>NDI® Runtime</strong></div></li>
+<li class="card span-4"><span class="step-num" aria-hidden="true">2</span><h3>Find your board's size in pixels</h3><p>For example, 396 × 192. It's in the board's documentation or its control software, or ask whoever looks after the board.</p><div class="ui ui-board-mini" role="img" aria-label="Example board size of 396 by 192 pixels"><span>Video board dimensions</span><strong>396 × 192 px</strong></div></li>
+<li class="card span-4"><span class="step-num" aria-hidden="true">3</span><h3>Download Board Feed, unzip it and open BoardFeed.exe</h3><p>Board Feed is currently unsigned, so Windows may say "Windows protected your PC". If you got it from this page, click <strong>More info</strong>, then <strong>Run anyway</strong>. If a school PC blocks it, ask your IT staff to allow BoardFeed.exe.</p><div class="ui ui-board-mini" role="img" aria-label="Open BoardFeed.exe from the extracted ZIP"><span>Extracted ZIP</span><strong>BoardFeed.exe</strong></div></li></ol>
     </div>
   </section>
 
@@ -226,18 +224,80 @@
     <div class="wrap">
       <div class="section-head"><h2 id="dpf-h">DPF files for Daktronics players</h2><p class="sub">A DPF (Dynamic Playlist File) is how Daktronics DMP players handle a live video input. It's a tiny text file the player plays like any other piece of content. It says where the live video comes from: a capture card or, here, an NDI® feed.</p></div>
       <div class="grid dpf-grid"><div class="card span-6">
-          <h3>By name (recommended)</h3>
-          <p>The player finds the feed by its NDI® name, wherever it is on the network.</p>
-          <pre>src=ndi://*?name=GYM-CONTROL+%28Board%29</pre>
+          <h3>DPF by feed name</h3>
+          <p>Recommended for most setups. The player finds the feed by its NDI® name, wherever it is on the network.</p>
+          <div class="ui ui-board-mini dpf-code"><pre>src=ndi://*?name=GYM-CONTROL+%28Board%29</pre></div>
           <p>Saved as <span class="mono">BF-Name GYM-CONTROL (Board).dpf</span>. The player ignores the file name; "BF-Name" just makes Board Feed's files easy to spot.</p>
         </div>
         <div class="card span-6">
-          <h3>By address</h3>
+          <h3>DPF by IP address</h3>
           <p>Points straight at the feed's IP address and port. Use it if a player won't play the feed by name. Make it again if the PC's address changes.</p>
-          <pre>src=ndi://192.168.1.50:5961</pre>
+          <div class="ui ui-board-mini dpf-code"><pre>src=ndi://192.168.1.50:5961</pre></div>
           <p>Saved as <span class="mono">BF-IP GYM-CONTROL (Board).dpf</span>.</p>
         </div></div>
       <p class="dpf-end">Already sending with another program, such as NDI® Screen Capture or a replay system? The <strong>DPF files for running feeds</strong> tab lists the NDI® feeds on your PC and saves a DPF file for each one you tick. Daktronics explains DPF files in <a href="https://www.daktronics.com/en-us/support/kb/000004782" rel="noopener">How to configure live video inputs using a .DPF file</a>.</p>
+    </div>
+  </section>
+
+  <section id="faq" class="section bg-band" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="faq-h">Using Board Feed</h2></div>
+      <div class="faq faq-grid">
+        <div class="faq-column"><article class="faq__item"><h3>Which other video boards can show the feed?</h3>
+        <div><p>Yes. The feed is a standard NDI® stream, so any NDI® receiver can show it. Pick the feed by name in your receiver and skip the DPF file, which only Daktronics players use. Not sure whether your board's player receives NDI®? Ask your board's vendor or check its manual for “NDI®”.</p></div>
+      </article>
+<article class="faq__item" id="feed-missing"><h3>The board's player can't see my feed. What should I check?</h3>
+        <div>
+          <p>First, check Windows Firewall: when Windows asked whether Board Feed may use the network, it needs to have been allowed. Next, the player and the PC must be on the same network, or one that passes NDI® traffic.</p>
+          <p>After a minute with nothing connected, Board Feed says what to check. If a DPF file by name fails, try a DPF file <strong>by address</strong>. Open NDI® Studio Monitor (part of NDI® Tools) on another PC: if it shows the feed, the feed is fine.</p>
+          <p>Still stuck? In Board Feed, click <strong>About</strong>, then <strong>Open the log folder</strong>. <span class="mono">log.txt</span> shows when feeds started and stopped and why, when receivers connected, and camera dropouts.</p>
+        </div>
+      </article></div>
+        <div class="faq-column"><article class="faq__item"><h3>Can I put a webcam on the board?</h3>
+        <div>
+          <p>Yes. Webcams plugged into the PC are listed under <strong>Webcams</strong> in the Source list, as <span class="mono">Webcam: &lt;name&gt;</span>. Virtual cameras such as OBS Virtual Camera appear there too. If you plug one in while Board Feed is open, click <strong>Refresh sources</strong>.</p>
+          <p>Board Feed reads the webcam at the sharpest smooth size it offers, up to 1920 × 1080 at 30 frames a second. Only one program can use a webcam at a time: if Teams, Zoom or the Camera app has it, close that program, and Board Feed picks the webcam up by itself. Webcam sound is unavailable.</p>
+          <p>Webcam upside down or mirrored? With a webcam chosen, use <strong>Mirror</strong> and <strong>Turn</strong> to put the picture the right way round. Board Feed remembers them for each webcam.</p>
+        </div>
+      </article>
+<article class="faq__item"><h3>Can I send a Hudl camera to the board?</h3>
+        <div><p>Yes. Choose <strong>+ Add a camera stream…</strong> at the end of the Source list, give it a name, and paste the camera's Stream URL from the Hudl app (it starts with <span class="mono">rtsp://</span> or <span class="mono">rtmp://</span>). If the camera drops out, the board keeps its last picture and Board Feed reconnects by itself. Camera sound is unavailable.</p></div>
+      </article></div>
+        
+      </div>
+    </div>
+  </section>
+  <section id="faq-tech" class="section" aria-labelledby="faq-tech-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="faq-tech-h">Technical questions and licence</h2></div>
+      <div class="faq faq-grid">
+        <div class="faq-column"><article class="faq__item"><h3>Video and network specifications</h3>
+        <div>
+          <ul>
+            <li><strong>Video:</strong> progressive NDI® High Bandwidth. NDI® HX is unsupported. Output is at exactly the size you set: presets from 1080p to 144p, or any even size from 16 × 16 to 1920 × 1080.</li>
+            <li><strong>Frame rates:</strong> 30 (default), 29.97, 60 or 59.94 frames a second.</li>
+            <li><strong>Network:</strong> NDI® finds feeds with mDNS and sends video over TCP/UDP, so the PC and the player must be able to reach each other. The ports are listed in NDI®’s <a href="https://docs.ndi.video/all/getting-started/white-paper/ndi-related-network-ports" rel="noopener">NDI® related network ports</a> guide. Windows asks to allow Board Feed through the firewall the first time it sends.</li>
+            <li><strong>DPF file:</strong> one ASCII line ending in CRLF: <span class="mono">src=ndi://*?name=&lt;form-encoded feed name&gt;</span>, or <span class="mono">src=ndi://&lt;IP&gt;:&lt;port&gt;</span> by address.</li>
+            <li><strong>Runs as:</strong> one portable exe (.NET included), no installer, no admin rights, no internet. Settings and a log live in <span class="mono">%LOCALAPPDATA%\BoardFeed</span>.</li>
+          </ul>
+        </div>
+      </article>
+<article class="faq__item"><h3>Is it free?</h3>
+        <div><p>Yes. Board Feed is free, under the MIT licence.</p></div>
+      </article></div>
+        <div class="faq-column"><article class="faq__item"><h3>Can it send sound?</h3>
+        <div><p>Yes: one app's sound, everything the PC plays, or a microphone or line-in. It's silent by default. Webcam and camera-stream sound are unavailable.</p></div>
+      </article>
+<article class="faq__item"><h3>What happens if the window I'm sending closes or freezes?</h3>
+        <div><p>If the window closes or the monitor is disconnected, the feed stops and Board Feed tells you. If a window is minimized or frozen, or a camera is reconnecting, the board keeps the last picture until it's back.</p></div>
+      </article>
+<article class="faq__item"><h3>I use NDI® Screen Capture, and my DPF files stopped working.</h3>
+        <div><p>NDI® Screen Capture names its feeds after your graphics card and monitor number, so the names can change when monitors or drivers change. Make new DPF files on the <strong>DPF files for running feeds</strong> tab. Board Feed's own feeds keep the name you give them.</p></div>
+      </article>
+<article class="faq__item"><h3>Does Board Feed collect any data?</h3>
+        <div><p>No. There's no account, no tracking and no internet connection. It keeps its settings and a log on your PC (in <span class="mono">%LOCALAPPDATA%\BoardFeed</span>), and the log never leaves it. This website has no trackers or cookies either.</p></div>
+      </article></div>
+      </div>
     </div>
   </section>
 
@@ -256,11 +316,11 @@
             <dt>Size</dt><dd>119 MB</dd>
             <dt>Released</dt><dd>3 December 2026</dd>
             <dt>SHA-256</dt><dd><code>bac3f95425ac63dd2f8151c6fce2d39c42a072bd8cd0e0e022a7c8bbcf1726fc</code></dd>
-            <dt>Contains</dt><dd><span class="line"><code>BoardFeed.exe</code></span><span class="line"><code>ffmpeg.exe</code>: needed for webcams and cameras only</span><span class="line">Quick-start guide and licences</span></dd>
+            <dt>Contains</dt><dd><div class="ui ui-board-mini archive-contents"><span class="line"><code>BoardFeed.exe</code></span><span class="line"><code>ffmpeg.exe</code> · webcams and cameras only</span><span class="line">Quick-start guide and licences</span></div></dd>
           </dl>
         </div>
         <div class="req-box span-6">
-          <h3>What you need</h3>
+          <h3>PC and network requirements</h3>
           <ul class="req">
             <li>A Windows 10 or 11 PC (64-bit).</li>
             <li>The free <strong>NDI® Tools</strong> from <a href="https://ndi.video/tools/" rel="noopener">ndi.video/tools</a>. Install the tools to get the NDI® Runtime Board Feed uses.</li>
@@ -272,66 +332,6 @@
     </div>
   </section>
 
-  <section id="faq" class="section bg-band" aria-labelledby="faq-h">
-    <div class="wrap">
-      <div class="section-head"><h2 id="faq-h">Using Board Feed</h2></div>
-      <div class="faq faq-grid">
-        <article class="faq__item"><h3>Which other video boards can show the feed?</h3>
-        <div><p>Yes. The feed is a standard NDI® stream, so any NDI® receiver can show it. Pick the feed by name in your receiver and skip the DPF file, which only Daktronics players use. Not sure whether your board's player receives NDI®? Ask your board's vendor or check its manual for “NDI®”.</p></div>
-      </article>
-        <article class="faq__item" id="feed-missing"><h3>The board's player can't see my feed. What should I check?</h3>
-        <div>
-          <p>First, check Windows Firewall: when Windows asked whether Board Feed may use the network, it needs to have been allowed. Next, the player and the PC must be on the same network, or one that passes NDI® traffic.</p>
-          <p>After a minute with nothing connected, Board Feed says what to check. If a DPF file by name fails, try a DPF file <strong>by address</strong>. Open NDI® Studio Monitor (part of NDI® Tools) on another PC: if it shows the feed, the feed is fine.</p>
-          <p>Still stuck? In Board Feed, click <strong>About</strong>, then <strong>Open the log folder</strong>. <span class="mono">log.txt</span> shows when feeds started and stopped and why, when receivers connected, and camera dropouts.</p>
-        </div>
-      </article>
-        <article class="faq__item"><h3>Can I put a webcam on the board?</h3>
-        <div>
-          <p>Yes. Webcams plugged into the PC are listed under <strong>Webcams</strong> in the Source list, as <span class="mono">Webcam: &lt;name&gt;</span>. Virtual cameras such as OBS Virtual Camera appear there too. If you plug one in while Board Feed is open, click <strong>Refresh sources</strong>.</p>
-          <p>Board Feed reads the webcam at the sharpest smooth size it offers, up to 1920 × 1080 at 30 frames a second. Only one program can use a webcam at a time: if Teams, Zoom or the Camera app has it, close that program, and Board Feed picks the webcam up by itself. Webcam sound is unavailable.</p>
-          <p>Webcam upside down or mirrored? With a webcam chosen, use <strong>Mirror</strong> and <strong>Turn</strong> to put the picture the right way round. Board Feed remembers them for each webcam.</p>
-        </div>
-      </article>
-        <article class="faq__item"><h3>Can I send a Hudl camera to the board?</h3>
-        <div><p>Yes. Choose <strong>+ Add a camera stream…</strong> at the end of the Source list, give it a name, and paste the camera's Stream URL from the Hudl app (it starts with <span class="mono">rtsp://</span> or <span class="mono">rtmp://</span>). If the camera drops out, the board keeps its last picture and Board Feed reconnects by itself. Camera sound is unavailable.</p></div>
-      </article>
-        <article class="faq__item"><h3>Can it send sound?</h3>
-        <div><p>Yes: one app's sound, everything the PC plays, or a microphone or line-in. It's silent by default. Webcam and camera-stream sound are unavailable.</p></div>
-      </article>
-      </div>
-    </div>
-  </section>
-  <section id="faq-tech" class="section" aria-labelledby="faq-tech-h">
-    <div class="wrap">
-      <div class="section-head"><h2 id="faq-tech-h">Technical details and licence</h2></div>
-      <div class="faq faq-grid">
-        <article class="faq__item"><h3>What happens if the window I'm sending closes or freezes?</h3>
-        <div><p>If the window closes or the monitor is disconnected, the feed stops and Board Feed tells you. If a window is minimized or frozen, or a camera is reconnecting, the board keeps the last picture until it's back.</p></div>
-      </article>
-        <article class="faq__item"><h3>I use NDI® Screen Capture, and my DPF files stopped working.</h3>
-        <div><p>NDI® Screen Capture names its feeds after your graphics card and monitor number, so the names can change when monitors or drivers change. Make new DPF files on the <strong>DPF files for running feeds</strong> tab. Board Feed's own feeds keep the name you give them.</p></div>
-      </article>
-        <article class="faq__item"><h3>Technical details for IT</h3>
-        <div>
-          <ul>
-            <li><strong>Video:</strong> progressive NDI® High Bandwidth. NDI® HX is unsupported. Output is at exactly the size you set: presets from 1080p to 144p, or any even size from 16 × 16 to 1920 × 1080.</li>
-            <li><strong>Frame rates:</strong> 30 (default), 29.97, 60 or 59.94 frames a second.</li>
-            <li><strong>Network:</strong> NDI® finds feeds with mDNS and sends video over TCP/UDP, so the PC and the player must be able to reach each other. The ports are listed in NDI®’s <a href="https://docs.ndi.video/all/getting-started/white-paper/ndi-related-network-ports" rel="noopener">NDI® related network ports</a> guide. Windows asks to allow Board Feed through the firewall the first time it sends.</li>
-            <li><strong>DPF file:</strong> one ASCII line ending in CRLF: <span class="mono">src=ndi://*?name=&lt;form-encoded feed name&gt;</span>, or <span class="mono">src=ndi://&lt;IP&gt;:&lt;port&gt;</span> by address.</li>
-            <li><strong>Runs as:</strong> one portable exe (.NET included), no installer, no admin rights, no internet. Settings and a log live in <span class="mono">%LOCALAPPDATA%\BoardFeed</span>.</li>
-          </ul>
-        </div>
-      </article>
-        <article class="faq__item"><h3>Does Board Feed collect any data?</h3>
-        <div><p>No. There's no account, no tracking and no internet connection. It keeps its settings and a log on your PC (in <span class="mono">%LOCALAPPDATA%\BoardFeed</span>), and the log never leaves it. This website has no trackers or cookies either.</p></div>
-      </article>
-        <article class="faq__item"><h3>Is it free?</h3>
-        <div><p>Yes. Board Feed is free, under the MIT licence.</p></div>
-      </article>
-      </div>
-    </div>
-  </section>
 </main>
 <footer class="closing footer-columns" aria-labelledby="close-h">
   <div class="wrap">
