@@ -87,7 +87,7 @@
   .board { position: absolute; left: 47vw; top: 13vh; width: 46vw; }
   .board-screen { position: relative; background: #03060C; border: 1px solid var(--line-2); border-radius: 6px; padding: 1.4%; box-shadow: 0 24px 64px rgba(0, 0, 0, .5); }
   .board-screen .pic { position: relative; aspect-ratio: 396 / 192; background: #000; overflow: hidden; border-radius: 2px; }
-  .board-screen img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .board-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .mark { position: absolute; width: 7%; aspect-ratio: 1; border: 0 solid var(--orange); }
   .mark.tl { top: -5%; left: -2.5%; border-top-width: 2px; border-left-width: 2px; }
   .mark.tr { top: -5%; right: -2.5%; border-top-width: 2px; border-right-width: 2px; }
@@ -281,14 +281,14 @@
           <div class="board-screen">
             <span class="mark tl" aria-hidden="true"></span><span class="mark tr" aria-hidden="true"></span><span class="mark bl" aria-hidden="true"></span><span class="mark br" aria-hidden="true"></span>
             <div class="pic">
-              <img src="img/camera-view.png" width="396" height="192" alt="Example picture: a basketball game seen from a high gym camera, with a LIVE CAM 1 tag and a score bar reading HOME 21, AWAY 14, 4th 0:24, shown at the board's 396 by 192 pixels.">
+              <img src="img/camera-view.png" width="1188" height="576" alt="Example picture: a high school basketball game seen from a high sideline camera, red team against blue team, with a LIVE CAM 1 tag, filling the board's wide 396 by 192 shape.">
             </div>
           </div>
           <span class="board-label" aria-hidden="true">video board · 396 × 192</span>
         </div>
 
         <div class="monitor" aria-hidden="true">
-          <div class="bezel"><div class="screen"><img src="../../img/app-sending.png" alt=""></div></div>
+          <div class="bezel"><div class="screen"><img src="img/app-camera.png" alt=""></div></div>
           <div class="neck"></div><div class="foot"></div>
         </div>
       </div>
@@ -296,7 +296,8 @@
       <aside class="ticket" aria-label="What's on the board">
         <h2>396 × 192</h2>
         <ul>
-          <li><span>Source</span><span>Hudl camera (RTSP / RTMP)</span></li>
+          <li><span>Source</span><span>Hudl camera</span></li>
+          <li><span>Stream</span><span>RTSP or RTMP</span></li>
           <li><span>Frame rate</span><span>30 fps</span></li>
           <li><span>Sent as</span><span>NDI® High Bandwidth</span></li>
         </ul>
@@ -526,7 +527,7 @@
     // 4. the camera dives into the board
     const d = ease(step(p, .52, .88));
     const s = 1 + (geo.S - 1) * d;
-    const tx = (geo.W * .44 - geo.S * geo.bcx) * d, ty = (geo.H * .39 - geo.S * geo.bcy) * d;
+    const tx = (geo.W * .44 - geo.S * geo.bcx) * d, ty = (geo.H * .36 - geo.S * geo.bcy) * d;
     scene.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
     const away = 1 - step(p, .5, .7);
     monitor.style.opacity = away; svg.style.opacity = away; label.style.opacity = away;
