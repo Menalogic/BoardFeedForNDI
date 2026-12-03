@@ -1,0 +1,324 @@
+using System.Drawing.Drawing2D;
+
+namespace BoardFeed;
+
+/// <summary>The app's look: the logo's navy and orange, a light background, and rounded buttons.</summary>
+public static class Theme
+{
+    public static readonly Color Navy = Color.FromArgb(0x12, 0x2A, 0x47);
+    public static readonly Color NavyHover = Color.FromArgb(0x1D, 0x3E, 0x66);
+    public static readonly Color Orange = Color.FromArgb(0xFF, 0x8A, 0x00);
+    public static readonly Color OrangeHover = Color.FromArgb(0xFF, 0x9E, 0x2E);
+    public static readonly Color Red = Color.FromArgb(0xC6, 0x28, 0x28);
+    public static readonly Color RedHover = Color.FromArgb(0xD9, 0x3A, 0x3A);
+    public static readonly Color Page = Color.FromArgb(0xF4, 0xF6, 0xF9);
+    public static readonly Color Card = Color.White;
+    public static readonly Color Text = Color.FromArgb(0x1F, 0x29, 0x37);
+    public static readonly Color Muted = Color.FromArgb(0x5F, 0x6B, 0x7A);
+    public static readonly Color Border = Color.FromArgb(0xD3, 0xDA, 0xE3);
+    public static readonly Color Hover = Color.FromArgb(0xE8, 0xEE, 0xF5);
+
+    public static readonly Font Body = new("Segoe UI", 10F);
+    public static readonly Font Bold = new("Segoe UI Semibold", 10F);
+    public static readonly Font Heading = new("Segoe UI Semibold", 13F);
+}
+
+/// <summary>What a <see cref="ThemedButton"/> looks like.</summary>
+public enum ButtonKind
+{
+    /// <summary>The main action (Start feed): orange.</summary>
+    Accent,
+    /// <summary>A strong action (Save DPF files): navy.</summary>
+    Primary,
+    /// <summary>A normal action: white with an outline.</summary>
+    Secondary,
+    /// <summary>A small action that sits in a line (Refresh, Choose part): text only, a soft background on hover.</summary>
+    Subtle,
+    /// <summary>Stopping something (Stop feed): red.</summary>
+    Danger,
+}
+
+/// <summary>A rounded, flat button in the app's colours. It's still a normal Button for keyboard, screen readers and
+/// UI Automation.</summary>
+public sealed class ThemedButton : Button
+{
+    private ButtonKind _kind;
+    private bool _hover, _down;
+
+    public ThemedButton(string text, ButtonKind kind = ButtonKind.Secondary)
+    {
+        Text = text;
+        _kind = kind;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        Cursor = Cursors.Hand;
+        UseVisualStyleBackColor = false;
+        Font = kind is ButtonKind.Accent or ButtonKind.Primary or ButtonKind.Danger ? Theme.Bold : Theme.Body;
+        Padding = kind == ButtonKind.Subtle ? new Padding(6, 2, 6, 2) : new Padding(14, 5, 14, 5);
+        Margin = new Padding(0, 2, 8, 2);
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+    }
+
+    public ButtonKind Kind
+    {
+        get => _kind;
+        set
+        {
+            _kind = value;
+            Font = value is ButtonKind.Accent or ButtonKind.Primary or ButtonKind.Danger ? Theme.Bold : Theme.Body;
+            Invalidate();
+        }
+    }
+
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = _down = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseDown(MouseEventArgs e) { _down = true; Invalidate(); base.OnMouseDown(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { _down = false; Invalidate(); base.OnMouseUp(e); }
+    protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+    protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space) { _down = true; Invalidate(); } base.OnKeyDown(e); }
+    protected override void OnKeyUp(KeyEventArgs e) { if (e.KeyCode == Keys.Space) { _down = false; Invalidate(); } base.OnKeyUp(e); }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var back = Parent?.BackColor ?? Theme.Card;
+        g.Clear(back);
+        var r = new Rectangle(0, 0, Width - 1, Height - 1);
+        var (fill, text, border) = Colors();
+        if (fill != Color.Transparent)
+        {
+            using var path = Rounded(r, 6);
+            using var brush = new SolidBrush(fill);
+            g.FillPath(brush, path);
+            if (border != Color.Transparent) { using var pen = new Pen(border); g.DrawPath(pen, path); }
+        }
+        TextRenderer.DrawText(g, Text, Font, r, text,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+        if (Focused && ShowFocusCues)
+        {
+            var f = Rectangle.Inflate(r, -3, -3);
+            using var pen = new Pen(_kind is ButtonKind.Accent or ButtonKind.Primary or ButtonKind.Danger ? Color.White : Theme.Navy) { DashStyle = DashStyle.Dot };
+            g.DrawRectangle(pen, f);
+        }
+    }
+
+    private (Color Fill, Color Text, Color Border) Colors()
+    {
+        // Windows High Contrast: use the user's own colours, not the brand ones
+        if (SystemInformation.HighContrast)
+            return !Enabled ? (SystemColors.Control, SystemColors.GrayText, SystemColors.GrayText)
+                 : _hover || _down || _kind is ButtonKind.Primary or ButtonKind.Accent or ButtonKind.Danger
+                     ? (SystemColors.Highlight, SystemColors.HighlightText, SystemColors.HighlightText)
+                     : (SystemColors.ButtonFace, SystemColors.ControlText, SystemColors.ControlText);
+        if (!Enabled)
+            return _kind == ButtonKind.Subtle ? (Color.Transparent, Theme.Muted, Color.Transparent) : (Color.FromArgb(0xE5, 0xE8, 0xEC), Color.FromArgb(0x9A, 0xA3, 0xAE), Color.Transparent);
+        var lit = _hover || _down;
+        return _kind switch
+        {
+            ButtonKind.Accent => (lit ? Theme.OrangeHover : Theme.Orange, Theme.Navy, Color.Transparent),
+            ButtonKind.Primary => (lit ? Theme.NavyHover : Theme.Navy, Color.White, Color.Transparent),
+            ButtonKind.Danger => (lit ? Theme.RedHover : Theme.Red, Color.White, Color.Transparent),
+            ButtonKind.Subtle => (lit ? Theme.Hover : Color.Transparent, Theme.Navy, Color.Transparent),
+            _ => (lit ? Theme.Hover : Color.White, Theme.Navy, Theme.Border),
+        };
+    }
+
+    internal static GraphicsPath Rounded(Rectangle r, int radius)
+    {
+        var p = new GraphicsPath();
+        var d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+        if (d <= 0) { p.AddRectangle(r); return p; }
+        p.AddArc(r.X, r.Y, d, d, 180, 90);
+        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        p.CloseFigure();
+        return p;
+    }
+}
+
+/// <summary>A page tab: the selected one is white with an orange line on top and joins the white page below it, so
+/// it reads as "this page" rather than as a setting; the other is plain text on the grey background. Still a real
+/// Button for the keyboard and screen readers ("tab", "selected").</summary>
+public sealed class PageTab : Button
+{
+    private bool _selected, _hover;
+
+    public PageTab(string text)
+    {
+        Text = text;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        Cursor = Cursors.Hand;
+        UseVisualStyleBackColor = false;
+        Font = Theme.Bold;   // the same font either way, so the tabs don't change width when chosen
+        Padding = new Padding(18, 9, 18, 8);
+        Margin = new Padding(0, 0, 4, 0);
+        AccessibleRole = AccessibleRole.PageTab;
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+    }
+
+    public bool Selected
+    {
+        get => _selected;
+        set { _selected = value; AccessibleName = Text + (value ? " (selected)" : ""); Invalidate(); }
+    }
+
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Parent?.BackColor ?? Theme.Page);
+        var hc = SystemInformation.HighContrast;
+        // a top-rounded shape that runs off the bottom edge, so the selected tab joins the page below
+        var r = new Rectangle(0, 0, Width - 1, Height + 8);
+        Color text;
+        if (_selected)
+        {
+            using (var path = ThemedButton.Rounded(r, 7))
+            using (var fill = new SolidBrush(hc ? SystemColors.Window : Theme.Card))
+                g.FillPath(fill, path);
+            g.SmoothingMode = SmoothingMode.None;
+            using (var bar = new SolidBrush(hc ? SystemColors.Highlight : Theme.Orange))
+                g.FillRectangle(bar, 5, 0, Width - 10, Math.Max(3, LogicalToDeviceUnits(3)));
+            text = hc ? SystemColors.WindowText : Theme.Navy;
+        }
+        else
+        {
+            if (_hover)
+            {
+                using var path = ThemedButton.Rounded(r, 7);
+                using var fill = new SolidBrush(hc ? SystemColors.Highlight : Theme.Hover);
+                g.FillPath(fill, path);
+            }
+            text = hc ? (_hover ? SystemColors.HighlightText : SystemColors.ControlText) : _hover ? Theme.Navy : Theme.Muted;
+        }
+        TextRenderer.DrawText(g, Text, Font, new Rectangle(0, 2, Width, Height - 2), text,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+        if (Focused && ShowFocusCues)
+        {
+            using var pen = new Pen(text) { DashStyle = DashStyle.Dot };
+            g.DrawRectangle(pen, 4, 6, Width - 9, Height - 11);
+        }
+    }
+}
+
+/// <summary>The help icon: Windows' own "help circle" symbol (a thin circle with "?", from the Segoe Fluent Icons
+/// font, or Segoe MDL2 Assets on Windows 10), grey, navy on hover or focus. Still a real Button for the keyboard and
+/// screen readers.</summary>
+public sealed class HelpIconButton : Button
+{
+    private const string Glyph = "";   // "Unknown" (help circle) in both icon fonts
+    private static readonly string IconFont = PickIconFont();
+    private bool _hover, _down;
+
+    public HelpIconButton()
+    {
+        Text = "?";   // for screen readers; the icon is drawn instead
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        Cursor = Cursors.Hand;
+        Size = new Size(22, 22);
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+    }
+
+    private static string PickIconFont()
+    {
+        using var fonts = new System.Drawing.Text.InstalledFontCollection();
+        var names = fonts.Families.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return names.Contains("Segoe Fluent Icons") ? "Segoe Fluent Icons" : names.Contains("Segoe MDL2 Assets") ? "Segoe MDL2 Assets" : "";
+    }
+
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = _down = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseDown(MouseEventArgs e) { _down = true; Invalidate(); base.OnMouseDown(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { _down = false; Invalidate(); base.OnMouseUp(e); }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+    protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(Parent?.BackColor ?? Theme.Card);
+        var hc = SystemInformation.HighContrast;
+        var lit = _hover || _down || Focused;
+        var color = hc ? (lit ? SystemColors.Highlight : SystemColors.ControlText)
+                       : lit ? Theme.Navy : Color.FromArgb(0x7A, 0x86, 0x96);
+        var box = ClientRectangle;
+        if (IconFont.Length > 0)
+        {
+            using var font = new Font(IconFont, Math.Min(box.Width, box.Height) * 0.78f, GraphicsUnit.Pixel);
+            TextRenderer.DrawText(g, Glyph, font, box, color,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        }
+        else
+        {
+            // no icon font (very old Windows): a thin circle with "?"
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var d = Math.Min(box.Width, box.Height) - 3;
+            var r = new Rectangle((box.Width - d) / 2, (box.Height - d) / 2, d, d);
+            using (var pen = new Pen(color, 1.5f)) g.DrawEllipse(pen, r);
+            using var font = new Font("Segoe UI", d * 0.55f, FontStyle.Bold, GraphicsUnit.Pixel);
+            TextRenderer.DrawText(g, "?", font, r, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+    }
+}
+
+/// <summary>An Off / On switch made of two buttons (the chosen one is navy), like the page and Area switches.
+/// <see cref="Checked"/> is On.</summary>
+public sealed class OnOffSwitch : FlowLayoutPanel
+{
+    private readonly ThemedButton _off = new("Off", ButtonKind.Primary) { Margin = new Padding(0, 2, 0, 2), AccessibleRole = AccessibleRole.RadioButton };
+    private readonly ThemedButton _on = new("On", ButtonKind.Secondary) { Margin = new Padding(6, 2, 0, 2), AccessibleRole = AccessibleRole.RadioButton };
+    private readonly string _what;
+    private bool _checked;
+
+    public event EventHandler? CheckedChanged;
+
+    /// <param name="what">What it switches, for screen readers (e.g. "Mouse pointer").</param>
+    public OnOffSwitch(string what)
+    {
+        _what = what;
+        AutoSize = true;
+        WrapContents = false;
+        Margin = new Padding(0, 1, 0, 1);
+        Controls.AddRange([_off, _on]);
+        _off.Click += (_, _) => Checked = false;
+        _on.Click += (_, _) => Checked = true;
+        ShowState();
+    }
+
+    public bool Checked
+    {
+        get => _checked;
+        set
+        {
+            if (_checked == value) return;
+            _checked = value;
+            ShowState();
+            CheckedChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void ShowState()
+    {
+        _off.Kind = _checked ? ButtonKind.Secondary : ButtonKind.Primary;
+        _on.Kind = _checked ? ButtonKind.Primary : ButtonKind.Secondary;
+        _off.AccessibleName = $"{_what}: Off" + (_checked ? "" : " (selected)");
+        _on.AccessibleName = $"{_what}: On" + (_checked ? " (selected)" : "");
+    }
+
+    protected override void OnEnabledChanged(EventArgs e)
+    {
+        _off.Enabled = _on.Enabled = Enabled;
+        base.OnEnabledChanged(e);
+    }
+}
