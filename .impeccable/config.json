@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/dev/unslop/index.html"
+        ],
+        "createdAt": "2026-12-03T12:45:35.158Z",
+        "reason": "Claude, verified in render: .faq wrapper's text is inset 24px by summary and answer padding (padding lives on the children, not the bordered wrapper); detector misses child padding"
+      }
+    ]
+  }
+}
