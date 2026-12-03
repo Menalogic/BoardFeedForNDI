@@ -418,7 +418,10 @@ public sealed class SendFeedPanel : UserControl
         items.AddRange(sources.Where(s => s.IsWindow));
         // camera streams (e.g. Hudl cameras), then the way to add one
         // webcams (found by themselves), then the camera streams you added and the way to add one
-        if (Webcams.Cached.Count > 0) items.Add(new Heading("Webcams"));
+        // without FFmpeg webcams can't be listed at all: say so, rather than leave a plugged-in webcam missing
+        var noFfmpeg = Ffmpeg.Find() is null;
+        if (Webcams.Cached.Count > 0 || noFfmpeg) items.Add(new Heading("Webcams"));
+        if (noFfmpeg) items.Add(new Heading(Ffmpeg.WebcamsNeedIt, Note: true));
         items.AddRange(Webcams.Cached.Select(CaptureSource.Webcam));
         items.Add(new Heading("Camera streams"));
         items.AddRange(_settings.Cameras.Select(CaptureSource.Camera));
@@ -977,7 +980,9 @@ public sealed class SendFeedPanel : UserControl
 
     private void ShowStatus(string text) => _status.Text = text;
 
-    private sealed record Heading(string Text)
+    /// <summary>A heading in the Source list ("MONITORS"), or with Note a grey explanation line under one. Neither can
+    /// be chosen.</summary>
+    private sealed record Heading(string Text, bool Note = false)
     {
         public override string ToString() => Text;
     }
@@ -1079,10 +1084,18 @@ public sealed class SendFeedPanel : UserControl
         var i = _source.SelectedIndex;
         if (i >= 0 && _source.Items[i] is Heading)
         {
+            // past any run of headings and notes (e.g. WEBCAMS and its "need ffmpeg.exe" line), in the direction of
+            // travel; if there's nothing that way, the nearest the other way
             var down = i >= _lastSourceIndex;
-            var next = down ? i + 1 : i - 1;
-            if (next < 0 || next >= _source.Items.Count || _source.Items[next] is Heading) next = down ? i - 1 : i + 1;
-            if (next >= 0 && next < _source.Items.Count && _source.Items[next] is CaptureSource or AddCamera) { _source.SelectedIndex = next; return; }
+            int Find(int step)
+            {
+                for (var j = i + step; j >= 0 && j < _source.Items.Count; j += step)
+                    if (_source.Items[j] is CaptureSource or AddCamera) return j;
+                return -1;
+            }
+            var next = Find(down ? 1 : -1);
+            if (next < 0) next = Find(down ? -1 : 1);
+            if (next >= 0) { _source.SelectedIndex = next; return; }
         }
         _lastSourceIndex = i;
     }
@@ -1097,6 +1110,14 @@ public sealed class SendFeedPanel : UserControl
         var editArea = (e.State & DrawItemState.ComboBoxEdit) != 0;
         var r = e.Bounds;
         const TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        if (item is Heading { Note: true } note)
+        {
+            using var back = new SolidBrush(SystemColors.Window);
+            e.Graphics.FillRectangle(back, r);
+            using var italic = new Font(e.Font ?? Font, FontStyle.Italic);
+            TextRenderer.DrawText(e.Graphics, note.Text, italic, new Rectangle(r.X + 18, r.Y, r.Width - 18, r.Height), Theme.Muted, flags);
+            return;
+        }
         if (item is Heading h)
         {
             using var back = new SolidBrush(SystemColors.Window);

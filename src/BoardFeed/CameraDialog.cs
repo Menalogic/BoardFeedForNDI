@@ -46,8 +46,8 @@ public sealed class CameraDialog : Form
                                  "This PC must be on the same network as the camera.", muted: true, top: 6));
         if (Ffmpeg.Find() is null)
         {
-            layout.Controls.Add(Line(Ffmpeg.Missing, top: 8));
-            var get = new ThemedButton("Get FFmpeg from ffmpeg.org", ButtonKind.Subtle) { Margin = new Padding(0, 0, 0, 0) };
+            layout.Controls.Add(Line(Ffmpeg.Missing + " The Board Feed download includes it.", top: 8));
+            var get = new ThemedButton("Get Board Feed with FFmpeg (boardfeed.menalogic.com)", ButtonKind.Subtle) { Margin = new Padding(0, 0, 0, 0) };
             get.Click += (_, _) => MainForm.OpenLink(Ffmpeg.DownloadPage);
             layout.Controls.Add(get);
         }

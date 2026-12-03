@@ -69,18 +69,24 @@ internal static class Secret
     [DllImport("kernel32")] private static extern IntPtr LocalFree(IntPtr memory);
 }
 
-/// <summary>Finds FFmpeg, which reads camera streams. Board Feed doesn't include it: put ffmpeg.exe next to
-/// BoardFeed.exe, or install it so it's on the PATH.</summary>
+/// <summary>Finds FFmpeg, which reads webcams and camera streams. The Board Feed download includes ffmpeg.exe next to
+/// BoardFeed.exe (keep the two together); one on the PATH or in a usual install folder works too.</summary>
 public static class Ffmpeg
 {
-    public const string DownloadPage = "https://ffmpeg.org/download.html";
+    /// <summary>Where to get it again: the Board Feed download, which includes the right ffmpeg.exe (picking a build
+    /// on ffmpeg.org is easy to get wrong).</summary>
+    public const string DownloadPage = "https://boardfeed.menalogic.com";
     public const string Missing =
-        "Camera streams need FFmpeg (free). Put ffmpeg.exe in the same folder as BoardFeed.exe, then try again.";
+        "Webcams and camera streams need FFmpeg (free). Put ffmpeg.exe in the same folder as BoardFeed.exe, then try again.";
+    /// <summary>The line under the Webcams heading when there's no FFmpeg (webcams can't be listed without it).</summary>
+    public const string WebcamsNeedIt = "Webcams need ffmpeg.exe next to BoardFeed.exe";
 
     /// <summary>ffmpeg.exe next to the app, on the PATH, or in a usual install folder; null if there isn't one.
     /// The current folder is never searched.</summary>
     public static string? Find()
     {
+        // for checking the "no FFmpeg" screens on a PC that has it: BOARDFEED_NO_FFMPEG=1
+        if (Environment.GetEnvironmentVariable("BOARDFEED_NO_FFMPEG") == "1") return null;
         var places = new List<string> { AppContext.BaseDirectory };
         places.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         places.Add(@"C:\ffmpeg\bin");
