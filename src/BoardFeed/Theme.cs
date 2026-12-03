@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 
 namespace BoardFeed;
@@ -21,6 +22,7 @@ public static class Theme
     public static readonly Font Body = new("Segoe UI", 10F);
     public static readonly Font Bold = new("Segoe UI Semibold", 10F);
     public static readonly Font Heading = new("Segoe UI Semibold", 13F);
+    public static readonly Font BigBold = new("Segoe UI Semibold", 12F);   // the main action (Start feed / Stop feed)
 }
 
 /// <summary>What a <see cref="ThemedButton"/> looks like.</summary>
@@ -67,10 +69,39 @@ public sealed class ThemedButton : Button
         set
         {
             _kind = value;
-            Font = value is ButtonKind.Accent or ButtonKind.Primary or ButtonKind.Danger ? Theme.Bold : Theme.Body;
+            Font = PickFont();
             Invalidate();
         }
     }
+
+    private bool _large;
+    /// <summary>The page's main action: bigger text, so the eye goes there first.</summary>
+    public bool Large
+    {
+        get => _large;
+        set { _large = value; Font = PickFont(); }
+    }
+
+    // a pulsing "live" dot before the text (Stop feed while sending); steady when Windows' animations are off
+    private readonly System.Windows.Forms.Timer _pulseTimer = new() { Interval = 50 };
+    private readonly Stopwatch _pulseClock = Stopwatch.StartNew();
+    private bool _pulse;
+    public bool Pulse
+    {
+        get => _pulse;
+        set
+        {
+            if (_pulse == value) return;
+            _pulse = value;
+            if (value && SystemInformation.IsMenuAnimationEnabled) { _pulseTimer.Tick -= PulseTick; _pulseTimer.Tick += PulseTick; _pulseTimer.Start(); }
+            else _pulseTimer.Stop();
+            Invalidate();
+        }
+    }
+    private void PulseTick(object? sender, EventArgs e) => Invalidate();
+    protected override void Dispose(bool disposing) { if (disposing) _pulseTimer.Dispose(); base.Dispose(disposing); }
+
+    private Font PickFont() => _large ? Theme.BigBold : _kind is ButtonKind.Accent or ButtonKind.Primary or ButtonKind.Danger ? Theme.Bold : Theme.Body;
 
     protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
     protected override void OnMouseLeave(EventArgs e) { _hover = _down = false; Invalidate(); base.OnMouseLeave(e); }
@@ -95,8 +126,21 @@ public sealed class ThemedButton : Button
             g.FillPath(brush, path);
             if (border != Color.Transparent) { using var pen = new Pen(border); g.DrawPath(pen, path); }
         }
-        TextRenderer.DrawText(g, Text, Font, r, text,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+        var textArea = r;
+        if (_pulse)
+        {
+            // the dot sits left of the text; the text shifts right by the same amount to stay centred as a pair
+            var d = Math.Max(8, Font.Height / 2);
+            var gap = d;
+            var textWidth = TextRenderer.MeasureText(g, Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
+            var x = (Width - (d + gap + textWidth)) / 2;
+            var alpha = _pulseTimer.Enabled ? (int)(140 + 115 * (0.5 + 0.5 * Math.Sin(_pulseClock.Elapsed.TotalSeconds * Math.PI * 1.2))) : 255;
+            using (var dot = new SolidBrush(Color.FromArgb(alpha, text)))
+                g.FillEllipse(dot, x, (Height - d) / 2f, d, d);
+            textArea = new Rectangle(x + d + gap, r.Y, textWidth + 2, r.Height);
+        }
+        TextRenderer.DrawText(g, Text, Font, textArea, text,
+            (_pulse ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter) | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | (_pulse ? TextFormatFlags.NoPadding : 0));
         if (Focused && ShowFocusCues)
         {
             var f = Rectangle.Inflate(r, -3, -3);
@@ -321,4 +365,57 @@ public sealed class OnOffSwitch : FlowLayoutPanel
         _off.Enabled = _on.Enabled = Enabled;
         base.OnEnabledChanged(e);
     }
+}
+
+/// <summary>The "on air" sign in the header while a feed is going out: a red pill with a pulsing white dot and
+/// "LIVE on NDI®: &lt;name&gt;". Steady when Windows' animations are off. Screen readers hear its text.</summary>
+public sealed class LiveBadge : Control
+{
+    private readonly System.Windows.Forms.Timer _timer = new() { Interval = 50 };
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+
+    public LiveBadge()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
+        Font = Theme.Bold;
+        ForeColor = Color.White;
+        TabStop = false;
+        AccessibleRole = AccessibleRole.StaticText;
+        Visible = false;
+        _timer.Tick += (_, _) => Invalidate();
+    }
+
+    /// <summary>Shows the badge for a feed going out (its name), or hides it (null).</summary>
+    public void Show(string? feedName)
+    {
+        if (feedName is null) { Visible = false; _timer.Stop(); return; }
+        Text = $"LIVE on NDI®: {(feedName.Length > 24 ? feedName[..23] + "…" : feedName)}";
+        AccessibleName = $"Live: sending the NDI feed {feedName}";
+        var t = TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+        var d = Math.Max(8, Font.Height / 2);
+        Size = new Size(t.Width + d + LogicalToDeviceUnits(34), t.Height + LogicalToDeviceUnits(12));
+        Visible = true;
+        if (SystemInformation.IsMenuAnimationEnabled) _timer.Start();
+        Invalidate();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.Clear(Parent?.BackColor ?? Theme.Navy);
+        var hc = SystemInformation.HighContrast;
+        using (var path = ThemedButton.Rounded(new Rectangle(0, 0, Width - 1, Height - 1), Height / 2))
+        using (var fill = new SolidBrush(hc ? SystemColors.Highlight : Theme.Red))
+            g.FillPath(fill, path);
+        var text = hc ? SystemColors.HighlightText : Color.White;
+        var d = Math.Max(8, Font.Height / 2);
+        var x = LogicalToDeviceUnits(14);
+        var alpha = _timer.Enabled ? (int)(120 + 135 * (0.5 + 0.5 * Math.Sin(_clock.Elapsed.TotalSeconds * Math.PI * 1.2))) : 255;
+        using (var dot = new SolidBrush(Color.FromArgb(alpha, text))) g.FillEllipse(dot, x, (Height - d) / 2f, d, d);
+        TextRenderer.DrawText(g, Text, Font, new Rectangle(x + d + LogicalToDeviceUnits(8), 0, Width, Height), text,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+    }
+
+    protected override void Dispose(bool disposing) { if (disposing) _timer.Dispose(); base.Dispose(disposing); }
 }

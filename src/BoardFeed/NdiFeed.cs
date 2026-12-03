@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace BoardFeed;
 
 /// <summary>Choices for a feed besides the picture: the sound source and whether the mouse pointer shows.</summary>
-public sealed record FeedOptions(AudioChoice Audio, bool ShowPointer, bool Muted = false, Rectangle? Region = null)
+public sealed record FeedOptions(AudioChoice Audio, bool ShowPointer, bool Muted = false, Rectangle? Region = null, PictureLook Look = default)
 {
     public static readonly FeedOptions Default = new(AudioChoice.Silence, false);
 }
@@ -97,7 +97,7 @@ public sealed class NdiFeed : IDisposable
         Muted = options.Muted;
         _sendBuffers[0] = Marshal.AllocHGlobal(format.Width * format.Height * 4);
         _sendBuffers[1] = Marshal.AllocHGlobal(format.Width * format.Height * 4);
-        _capture = new ScreenCapture(source, format.Width, format.Height) { ShowPointer = options.ShowPointer && !source.IsStream, Region = options.Region };
+        _capture = new ScreenCapture(source, format.Width, format.Height) { ShowPointer = options.ShowPointer && !source.IsStream, Region = options.Region, Look = options.Look };
         try
         {
             NdiFinder.UseInstalledRuntime();

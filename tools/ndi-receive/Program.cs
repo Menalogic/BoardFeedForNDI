@@ -63,7 +63,9 @@ static int Send(int w, int h, int seconds, string outDir, bool monitor, bool nts
         var (format, error) = OutputFormat.Create(OutputSize.Custom, ntsc ? OutputRate.Fps2997 : OutputRate.Fps30, w.ToString(), h.ToString());
         if (format is null) { Console.WriteLine("ERROR " + error); exit = 1; form.Close(); return; }
         var options = new FeedOptions(tone || args0AppSound ? AudioChoice.AppOnly : AudioChoice.Silence, pointer, false,
-            Environment.GetCommandLineArgs().Contains("region") ? new Rectangle(0, 0, 412, 200) : null);   // "region": the top-left part, about the board's shape
+            Environment.GetCommandLineArgs().Contains("region") ? new Rectangle(0, 0, 412, 200) : null,
+            new PictureLook(int.TryParse(Environment.GetCommandLineArgs().SkipWhile(a => a != "turn").Skip(1).FirstOrDefault(), out var turn) ? turn : 0,
+                            Environment.GetCommandLineArgs().Contains("mirror")));   // "turn 90", "mirror": a webcam's look   // "region": the top-left part, about the board's shape
         NdiFeed feed;
         try { feed = NdiFeed.Start(source, format, "DPF Test", null, options); }
         catch (Exception ex) { Console.WriteLine("ERROR " + ex.Message); exit = 1; form.Close(); return; }

@@ -28,6 +28,24 @@ public sealed class Settings
     /// <summary>Sources whose saved part is kept but not in use ("All of it" is chosen), so switching back to "Part of
     /// it" doesn't mean choosing the part again.</summary>
     public List<string> RegionsOff { get; set; } = new();
+    /// <summary>Each webcam's turn and mirror, by its address (webcam:&lt;n&gt;:&lt;name&gt;).</summary>
+    public Dictionary<string, PictureLook> WebcamLooks { get; set; } = new();
+
+    /// <summary>The turn and mirror for this source (only webcams have one).</summary>
+    public PictureLook LookFor(CaptureSource source) =>
+        source.IsWebcam && WebcamLooks.TryGetValue(source.StreamUrl!, out var look) ? look : PictureLook.None;
+
+    /// <summary>Saves a webcam's turn and mirror. A part chosen before is forgotten: it was chosen on the picture
+    /// as it was, and would now be the wrong part (or the wrong shape).</summary>
+    public void SetLook(CaptureSource source, PictureLook look)
+    {
+        if (!source.IsWebcam) return;
+        if (look.IsNone) WebcamLooks.Remove(source.StreamUrl!); else WebcamLooks[source.StreamUrl!] = look;
+        Regions.Remove(source.RegionKey);
+        RegionsOff.Remove(source.RegionKey);
+        Save();
+    }
+
     /// <summary>Camera streams the user added (name and address), in the order they were added.</summary>
     public List<SavedCamera> Cameras { get; set; } = new();
 
@@ -89,6 +107,8 @@ public sealed class Settings
         if (s.CustomHeight is < OutputFormat.MinimumDimension or > OutputFormat.MaximumHeight) s.CustomHeight = null;
         if (BoardFeed.FeedName.Problem(s.FeedName) is not null) s.FeedName = null;
         s.Regions ??= new();
+        s.WebcamLooks = (s.WebcamLooks ?? new()).Where(kv => Webcams.IsWebcam(kv.Key) && PictureLook.ValidTurn(kv.Value.Turn))
+                                                .ToDictionary(kv => kv.Key, kv => kv.Value);
         s.RegionsOff ??= new();
         s.Cameras = (s.Cameras ?? new()).Where(c => c is not null && CameraUrl.NameProblem(c.Name) is null && CameraUrl.Problem(c.FullUrl() ?? c.Url) is null)
                                          .DistinctBy(c => c.Name.Trim(), StringComparer.OrdinalIgnoreCase).ToList();

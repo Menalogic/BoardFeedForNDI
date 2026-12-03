@@ -21,6 +21,7 @@ public sealed class MainForm : Form
     private readonly PageTab _showExisting = new("DPF files for running feeds");
     private readonly ThemedButton _about = new("About", ButtonKind.Secondary) { Anchor = AnchorStyles.Right, Margin = new Padding(0) };
     public const string AppName = "Board Feed for NDI®";
+    private readonly LiveBadge _live = new();   // "● LIVE on NDI®: Board" in the header while sending
 
     // the notification-area icon: shown only while the window is hidden there
     private readonly NotifyIcon _tray = new() { Visible = false };
@@ -116,6 +117,7 @@ public sealed class MainForm : Form
             // Enter mustn't stop a running feed by accident (the Start button becomes Stop while sending)
             if (!_existingTab.Visible) AcceptButton = name is null ? _send.StartButton : null;
             Text = name is null ? AppName : $"● Sending \"{name}\" — {AppName}";
+            _live.Show(name);
             var tip = name is null ? "Board Feed (not sending)" : $"Board Feed: sending \"{name}\"";
             _tray.Text = tip.Length <= 127 ? tip : tip[..126] + "…";   // Windows' limit
         };
@@ -198,9 +200,10 @@ public sealed class MainForm : Form
     /// <summary>The navy bar at the top: the logo, the name, and About.</summary>
     private Control Header()
     {
-        var bar = new TableLayoutPanel { Dock = DockStyle.Top, Height = 64, TabStop = false, ColumnCount = 3, BackColor = Theme.Navy, Padding = new Padding(16, 0, 16, 0) };
+        var bar = new TableLayoutPanel { Dock = DockStyle.Top, Height = 64, TabStop = false, ColumnCount = 4, BackColor = Theme.Navy, Padding = new Padding(16, 0, 16, 0) };
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));   // the LIVE badge, while sending
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var logo = new PictureBox { Size = new Size(40, 40), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Left, Margin = new Padding(0, 12, 12, 12) };
@@ -211,7 +214,10 @@ public sealed class MainForm : Form
         name.Controls.Add(new Label { Text = "for NDI®", AutoSize = true, Font = new Font("Segoe UI", 10F), ForeColor = Color.FromArgb(0xC5, 0xD3, 0xE3), Margin = new Padding(0, 9, 0, 0) });
         bar.Controls.Add(logo, 0, 0);
         bar.Controls.Add(name, 1, 0);
-        bar.Controls.Add(_about, 2, 0);
+        _live.Anchor = AnchorStyles.None;   // centred in the bar's height
+        _live.Margin = new Padding(0, 0, 14, 0);
+        bar.Controls.Add(_live, 2, 0);
+        bar.Controls.Add(_about, 3, 0);
         return bar;
     }
 

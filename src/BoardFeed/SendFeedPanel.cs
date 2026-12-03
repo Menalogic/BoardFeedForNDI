@@ -40,13 +40,27 @@ public sealed class SendFeedPanel : UserControl
     // the sound level, shown only while a feed with sound is running (nothing to show before that)
     private readonly ProgressBar _level = new() { Width = 90, Height = 12, Maximum = 100, Margin = new Padding(10, 9, 0, 0), Style = ProgressBarStyle.Continuous, Visible = false };
     private readonly OnOffSwitch _pointer = new("Mouse pointer");   // Off by default
+    // with a webcam chosen, the mouse pointer row becomes "Webcam picture": turn and mirror (a webcam has no pointer)
+    private readonly Label _pointerLabel = new() { Text = "    Mouse pointer", AutoSize = true, Margin = new Padding(0, 9, 10, 0) };
+    private readonly ComboBox _turn = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(0, 5, 4, 0) };
+    private readonly Label _mirrorLabel = new() { Text = "Mirror", AutoSize = true, Margin = new Padding(0, 9, 8, 0) };
+    private readonly Label _turnLabel = new() { Text = "Turn", AutoSize = true, Margin = new Padding(18, 9, 8, 0) };
+    private readonly OnOffSwitch _mirror = new("Mirror");
+    private readonly FlowLayoutPanel _lookPanel = new() { AutoSize = true, WrapContents = false, Margin = new Padding(0), Visible = false };   // shown as one piece (re-showing single controls in a row can reorder them)
+    private bool _showingLook;
+    private HelpIconButton _lookHelp = null!;
+    private FlowLayoutPanel _nameRow = null!;   // filling the turn and mirror controls: not a change by the user
+    private static readonly (int Turn, string Text)[] Turns =
+        [(0, "Upright (no turn)"), (90, "Turn right 90°"), (180, "Upside down (180°)"), (270, "Turn left 90°")];
+    private const string LookHelp = "For a webcam mounted on its side or upside down, turn the picture upright. Mirror flips it left to right, like a selfie view; leave it Off if there's writing in the picture.\n\nChanging either forgets a part chosen for this webcam (choose it again).";
     private readonly TextBox _name = new() { Width = 220 };
     // the full NDI name is shown around the box: "GYM-PC ( [Board] )"; a problem with the name shows in red after it
     private readonly Label _hostPrefix = new() { AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(3, 6, 0, 0) };
     private readonly Label _closeParen = new() { Text = ")", AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(0, 6, 0, 0) };
-    private readonly Label _fullName = new() { AutoSize = true, ForeColor = Color.Firebrick, Margin = new Padding(6, 6, 0, 0) };
-    private readonly ThemedButton _start = new("Start feed", ButtonKind.Accent) { Padding = new Padding(22, 7, 22, 7) };
-    private readonly ThemedButton _dpf = new("Create DPF file…", ButtonKind.Primary) { Enabled = false, Padding = new Padding(16, 7, 16, 7) };
+    private readonly Label _fullName = new() { AutoSize = true, ForeColor = Color.Firebrick, Margin = new Padding(0, 0, 0, 0) };
+    // the main action: big and bold (orange to start, red to stop); Create DPF file is done once per board, so quieter
+    private readonly ThemedButton _start = new("Start feed", ButtonKind.Accent) { Large = true, Padding = new Padding(18, 8, 18, 8), Margin = new Padding(12, 2, 8, 2) };
+    private readonly ThemedButton _dpf = new("Create DPF file…", ButtonKind.Secondary) { Enabled = false, Padding = new Padding(8, 5, 8, 5), Margin = new Padding(0, 8, 0, 2) };
     private readonly ThemedButton _open = new("Open folder", ButtonKind.Secondary) { Visible = false, Padding = new Padding(16, 7, 16, 7) };
     // the preview sits on the window's own colour, so the board's exact shape (and any black bars in it) shows
     // drawn like the board: its exact shape, no smoothing, LED dots when there's room (see BoardPreview)
@@ -60,7 +74,7 @@ public sealed class SendFeedPanel : UserControl
     private readonly HelpPopup _help = new();
     private readonly MonitorNumbers _monitorNumbers = new();   // shown on each screen while the Source list is open
 
-    private const string SourceHelp = "The monitor, app window or camera to send. While this list is open, each screen shows its monitor number. Refresh sources finds windows opened since.\n\nCamera streams: choose Add a camera stream… at the end of the list and paste the camera's address (for a Hudl camera, its Stream URL from the Hudl app). Needs FFmpeg; Edit camera… changes or removes it.\n\nArea: All of it sends the whole monitor or window. Part of it sends just one area, in the board's shape, so there are no black bars; Change… picks a different area.";
+    private const string SourceHelp = "The monitor, app window or camera to send. While this list is open, each screen shows its monitor number. Refresh sources finds windows and webcams added since.\n\nWebcams are listed under Webcams by themselves (needs FFmpeg); only one program can use a webcam at a time.\n\nCamera streams: choose Add a camera stream… at the end of the list and paste the camera's address (for a Hudl camera, its Stream URL from the Hudl app). Needs FFmpeg; Edit camera… changes or removes it.\n\nArea: All of it sends the whole monitor or window. Part of it sends just one area, in the board's shape, so there are no black bars; Change… picks a different area.";
     private const string RateHelp = "Not sure? Leave 30. Scores and graphics look the same either way.\n\nIf smooth motion (scrolling, video) jumps about every 30 seconds, use 29.97.\n60 and 59.94 are smoother but use more of this PC and the network.";
     private const string SoundHelp = "Sound to send with the picture. Silence (the default) sends none.\n\nWhile a feed with sound is running, switch this to Silence to turn the sound off, and back to turn it on again, without stopping the feed.";
     private const string NameHelp = "The name the board's player looks for. Keep it the same after you've made the DPF file.";
@@ -113,31 +127,52 @@ public sealed class SendFeedPanel : UserControl
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         void Add(string label, Control c) { grid.Controls.Add(new Label { Text = label, AutoSize = true, Margin = new Padding(0, 9, 10, 0) }); grid.Controls.Add(c); }
         void Span(Control c) { grid.Controls.Add(c); grid.SetColumnSpan(c, 2); }
+        // a thin line between the three steps, so the page reads as Source / Size / Feed
+        Control Divider() => new Panel { Height = 1, BackColor = Theme.Border, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 8, 0, 8) };
         Span(_intro);
+        // 1. what to send, and how it looks (the mouse pointer, or a webcam's turn and mirror)
         Add("1. Source", Row(_source, Help("Source", SourceHelp), _refresh));
         Add("    Area", Row(_areaAll, _areaPart, _areaChange));
+        foreach (var (_, text) in Turns) _turn.Items.Add(text);
+        grid.Controls.Add(_pointerLabel);
+        _lookHelp = Help("Webcam picture", LookHelp);
+        _lookPanel.Controls.AddRange([_mirrorLabel, _mirror, _turnLabel, _turn, _lookHelp]);
+        grid.Controls.Add(Row(_pointer, _lookPanel));
+        Span(Divider());
+        // 2. the board's picture and sound
         Add("2. Output size (px)", Row(_size, _width, _by, _height));
         Add("    Frame rate", Row(_rate, Help("Frame rate", RateHelp)));
         Add("    Sound", Row(_audio, Help("Sound", SoundHelp), _level));
-        Add("    Mouse pointer", _pointer);
+        Span(Divider());
+        // 3. the feed's name, with the main buttons beside it: Start feed / Stop feed, and Create DPF file
         _hostPrefix.Text = DpfFile.HostName() + " (";
-        Add("3. NDI feed name", Row(_hostPrefix, _name, _closeParen, Help("NDI feed name", NameHelp), _fullName));
+        var nameHelp = Help("NDI feed name", NameHelp);
         var dpfHelp = Help("DPF file", DpfHelp);
-        dpfHelp.Margin = new Padding(6, 13, 4, 0);   // level with the middle of the taller buttons
-        var actions = Row(_start, _dpf, dpfHelp, _open);
-        actions.Anchor = AnchorStyles.None;   // Start feed and Create DPF file, centred
-        Span(actions);
-        // the status line sits right under the buttons, where you look after clicking. It shares one always-visible
-        // row with the (usually hidden) NDI Tools button: the grid skips hidden controls, which would shift every row
-        // below and give the preview's stretch to the wrong row.
-        var statusBox = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0) };
-        statusBox.Controls.AddRange([_status, _getNdi]);
+        // the name and its brackets sit level with the middle of the taller Start button
+        _hostPrefix.Margin = new Padding(3, 13, 0, 0);
+        _name.Margin = new Padding(3, 10, 3, 0);
+        _closeParen.Margin = new Padding(0, 13, 0, 0);
+        nameHelp.Margin = new Padding(nameHelp.Margin.Left, 12, nameHelp.Margin.Right, 0);
+        dpfHelp.Margin = new Padding(2, 12, 0, 0);
+        grid.Controls.Add(new Label { Text = "3. NDI feed name", AutoSize = true, Margin = new Padding(0, 16, 10, 0) });
+        grid.Controls.Add(_nameRow = Row(_hostPrefix, _name, _closeParen, nameHelp, _start, _dpf, dpfHelp));
+        // the status line sits right under the buttons, where you look after clicking: a problem with the name, what
+        // happened, Open folder after saving, Get NDI Tools. One always-visible box: the grid skips hidden controls,
+        // which would shift every row below and give the preview's stretch to the wrong row.
+        var statusBox = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0, 4, 0, 0) };
+        statusBox.Controls.AddRange([_fullName, _status, _open, _getNdi]);
+        // an empty line takes no room (inside this box, hiding is safe)
+        foreach (var l in new[] { _fullName, _status })
+        {
+            l.Visible = l.Text.Length > 0;
+            l.TextChanged += (sender, _) => { if (sender is Label me) me.Visible = me.Text.Length > 0; };
+        }
         Span(statusBox);
         Span(_preview);
         _previewCaption.Anchor = AnchorStyles.None;   // centred under the preview
         Span(_previewCaption);
         Span(_info);
-        for (var i = 0; i < 10; i++) grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        for (var i = 0; i < 12; i++) grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // preview
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -148,8 +183,8 @@ public sealed class SendFeedPanel : UserControl
 
         _refresh.Click += (_, _) =>
         {
-            if (_source.SelectedItem is CaptureSource { IsStream: true } cam) EditCamera(cam);
-            else FillSources(announce: true);
+            if (_source.SelectedItem is CaptureSource { IsStream: true, IsWebcam: false } cam) EditCamera(cam);
+            else { FillSources(announce: true); _ = FindWebcamsAsync(); }
         };
         _size.SelectedIndexChanged += (_, _) => ShowCustom();
         _size.DrawItem += DrawSize;
@@ -168,7 +203,8 @@ public sealed class SendFeedPanel : UserControl
             }
             SkipHeading();
             if (_source.SelectedItem is CaptureSource) _lastChosen = _source.SelectedIndex;
-            _refresh.Text = _source.SelectedItem is CaptureSource { IsStream: true } ? "Edit camera…" : "Refresh sources";
+            _refresh.Text = _source.SelectedItem is CaptureSource { IsStream: true, IsWebcam: false } ? "Edit camera…" : "Refresh sources";
+            ShowLook();
             _pointer.Enabled = _feed is null && !_busy && _source.SelectedItem is not CaptureSource { IsStream: true };   // a camera has no pointer
             FillAudio();
             ShowRegion();
@@ -190,6 +226,8 @@ public sealed class SendFeedPanel : UserControl
             else ChoosePart();
         };
         _areaChange.Click += (_, _) => ChoosePart();
+        _turn.SelectedIndexChanged += (_, _) => LookChanged();
+        _mirror.CheckedChanged += (_, _) => LookChanged();
         _audio.SelectedIndexChanged += (_, _) =>
         {
             // the level bar only means something when there's sound to send
@@ -234,6 +272,7 @@ public sealed class SendFeedPanel : UserControl
         Resize += (_, _) => { FitText(); FitNameBox(); };
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         FillSources(announce: false);
+        _ = FindWebcamsAsync();   // in the background: asking FFmpeg takes about half a second
         FillAudio();
         ShowCustom();
         ShowFullName();
@@ -258,7 +297,13 @@ public sealed class SendFeedPanel : UserControl
         if (_name.Parent is { } row && row.Parent is not null)
         {
             var left = PointToClient(row.PointToScreen(_name.Location)).X;
-            max = Math.Max(min, Math.Min(max, ClientSize.Width - left - LogicalToDeviceUnits(260)));
+            var after = 0;
+            for (var i = row.Controls.GetChildIndex(_name) + 1; i < row.Controls.Count; i++)
+            {
+                var c = row.Controls[i];
+                if (c.Visible) after += c.PreferredSize.Width + c.Margin.Horizontal;
+            }
+            max = Math.Max(min, Math.Min(max, ClientSize.Width - left - after - LogicalToDeviceUnits(40)));
         }
         var width = Math.Clamp(Measure(_name.Text) + room, min, max);
         if (width == _name.Width) return;
@@ -288,7 +333,7 @@ public sealed class SendFeedPanel : UserControl
     {
         var w = Math.Max(200, ClientSize.Width - Padding.Horizontal - 12);
         foreach (var l in new[] { _status, _info }) l.MaximumSize = new Size(w, 0);
-        _fullName.MaximumSize = new Size(Math.Max(160, w - 470), 0);   // a name problem wraps beside the box
+        _fullName.MaximumSize = new Size(w, 0);   // a name problem shows under the row
     }
 
     /// <summary>The size boxes can't go past the limit and would quietly change a bigger number to it, so say so
@@ -349,6 +394,9 @@ public sealed class SendFeedPanel : UserControl
         if (sources.Any(s => s.IsWindow)) items.Add(new Heading("App windows"));
         items.AddRange(sources.Where(s => s.IsWindow));
         // camera streams (e.g. Hudl cameras), then the way to add one
+        // webcams (found by themselves), then the camera streams you added and the way to add one
+        if (Webcams.Cached.Count > 0) items.Add(new Heading("Webcams"));
+        items.AddRange(Webcams.Cached.Select(CaptureSource.Webcam));
         items.Add(new Heading("Camera streams"));
         items.AddRange(_settings.Cameras.Select(CaptureSource.Camera));
         items.Add(new AddCamera());
@@ -445,7 +493,7 @@ public sealed class SendFeedPanel : UserControl
             _settings.Save();
 
             NdiFeed feed;
-            var options = new FeedOptions(audio, _pointer.Checked, false, _settings.RegionFor(source));
+            var options = new FeedOptions(audio, _pointer.Checked, false, _settings.RegionFor(source), _settings.LookFor(source));
             var starting = Task.Run(() => NdiFeed.Start(source, format, name, OnFeedEnded, options));
             _starting = starting;
             try { feed = await starting; }
@@ -476,7 +524,7 @@ public sealed class SendFeedPanel : UserControl
                       $"{OutputFormat.RateText(format.RateNumerator, format.RateDenominator)} frames a second, from " +
                       $"{(source.IsStream ? "camera " + source.ShortLabel : source.Label)}" +
                       $"{(options.Region is { } part ? $", part {part.X},{part.Y} {part.Width} x {part.Height}" : "")}, sound: {audio.Label}");
-            ShowStatus("Sending. Checking that NDI can find the feed…");
+            ShowStatus("");   // the title, the red Stop button and the line under the preview say it's sending
             _lookFor = new CancellationTokenSource();
             _ = LookForFeedAsync(feed, _lookFor.Token);
             // it may have ended before _feed was set (window closed during Start), when its end was ignored
@@ -488,7 +536,7 @@ public sealed class SendFeedPanel : UserControl
             _busy = false;
             _start.Enabled = true;
             if (_feed is null) SetEditing(true);
-            else { _start.Text = "Stop feed"; _start.Kind = ButtonKind.Danger; }
+            else { _start.Text = "Stop feed"; _start.Kind = ButtonKind.Danger; _start.Pulse = true; }
         }
     }
 
@@ -515,7 +563,7 @@ public sealed class SendFeedPanel : UserControl
             catch (Exception ex)
             {
                 if (token.IsCancellationRequested || _feed != feed) return;
-                ShowStatus($"Sending, but couldn't check the network: {ex.Message}");
+                ShowStatus($"Couldn't check the network: {ex.Message}");
                 return;
             }
             if (token.IsCancellationRequested || _feed != feed) return;
@@ -527,14 +575,13 @@ public sealed class SendFeedPanel : UserControl
                 _dpfName = match.Name;
                 _dpfAddress = DpfFile.AddressProblem(match.Url) is null ? match.Url!.Trim() : null;
                 _dpf.Enabled = true;
-                ShowStatus($"Sending as {match.Name}. Feed found on this PC; the line under the preview shows when a board or monitor app connects. Click Create DPF file to save the file for the board.");
+                ShowStatus("");
                 return;
             }
             if (!hinted && clock.Elapsed.TotalSeconds >= NotSeenHintSeconds)
             {
                 hinted = true;
-                ShowStatus("Sending, but NDI can't find the feed even on this PC yet. Check that Windows Firewall allows " +
-                           "Board Feed on this network (Windows usually asks the first time). Still checking…");
+                ShowStatus("NDI can't see the feed yet: check that Windows Firewall allows Board Feed. Still checking…");
             }
         }
     }
@@ -596,11 +643,13 @@ public sealed class SendFeedPanel : UserControl
         _source.Enabled = _refresh.Enabled = _size.Enabled = _width.Enabled = _height.Enabled = _rate.Enabled = _name.Enabled = on;
         _areaAll.Enabled = _areaPart.Enabled = _areaChange.Enabled = on;
         _pointer.Enabled = on && _source.SelectedItem is not CaptureSource { IsStream: true };
+        _turn.Enabled = _mirror.Enabled = on;
         // while a feed with sound runs, Sound stays usable to switch between the sound and Silence (off)
         _audio.Enabled = on || _feed is { Audio.IsSilence: false };
         if (on) { _level.Value = 0; _level.Visible = false; }
         _start.Text = on ? "Start feed" : "Stop feed";
         _start.Kind = on ? ButtonKind.Accent : ButtonKind.Danger;
+        _start.Pulse = !on;   // a pulsing "live" dot while sending
     }
 
     private void UpdateRunning()
@@ -624,25 +673,23 @@ public sealed class SendFeedPanel : UserControl
             _lastReceivers = receivers;
         }
         _level.Value = Math.Clamp((int)Math.Round(feed.AudioLevel * 100), 0, 100);
-        var sound = feed.Audio.IsSilence ? " No sound." : feed.Muted ? " Sound is off (Silence)." : "";
-        var line = $"Sending {f.Width} × {f.Height} at {OutputFormat.RateText(f.RateNumerator, f.RateDenominator)} frames a second" +
-                   $" (now {actual:0.0}).{sound} " +
-                   (receivers == 0 ? "Nothing is receiving it yet." :
-                    $"{receivers} receiver{(receivers == 1 ? "" : "s")} connected (a board's player or a monitor app).");
+        // one short line: size · rate (the real one only when it's low) · sound off · who's receiving
+        var line = $"{f.Width} × {f.Height} · {OutputFormat.RateText(f.RateNumerator, f.RateDenominator)} fps" +
+                   (_slowTicks >= 4 ? $" (now {actual:0.0})" : "") +
+                   (!feed.Audio.IsSilence && feed.Muted ? " · sound off" : "") +
+                   (receivers == 0 ? " · not received yet" : $" · {receivers} receiving") + ".";
         var stale = feed.SecondsSinceGoodFrame;
         var note = feed.LastResult switch
         {
-            CaptureResult.Minimized => " The window is minimized, so its last picture is being sent. Restore it to send it live again.",
-            CaptureResult.NotResponding => $" The window isn't responding, so its last picture is being sent ({stale:0} s).",
-            CaptureResult.Failed => $" Windows couldn't capture a new picture (is the PC locked?), so the last one is being sent ({stale:0} s).",
-            CaptureResult.StreamWaiting => $" {feed.StreamProblem ?? "Waiting for the camera…"} The last picture is being sent ({stale:0} s).",
-            _ => _slowTicks >= 4 ? " This PC can't keep up with that frame rate. A smaller source window may help." : "",
+            CaptureResult.Minimized => " Window minimized: sending its last picture.",
+            CaptureResult.NotResponding => $" Window not responding: sending its last picture ({stale:0} s).",
+            CaptureResult.Failed => $" Can't capture (is the PC locked?): sending the last picture ({stale:0} s).",
+            CaptureResult.StreamWaiting => $" {feed.StreamProblem ?? "Waiting for the camera…"} ({stale:0} s)",
+            _ => _slowTicks >= 4 ? " This PC can't keep up; a smaller source may help." : "",
         };
         // nothing has connected for a while: the usual causes, in the order to check them
         if (receivers == 0 && (now - _noReceiverSince).TotalSeconds >= NoReceiverHintSeconds)
-            note += " Nothing has connected for a minute. If the board should be showing it: check that the player's DPF " +
-                    "file is for this feed's exact name, and that Windows Firewall on this PC allows Board Feed. If the " +
-                    "player still won't play it, try a DPF file by address (Create DPF file…).";
+            note += " Nothing connected for a minute: check the DPF file's name and Windows Firewall.";
         var kind = feed.AudioLost ? "sound lost" : feed.RegionLost ? "part lost" : feed.LastResult != CaptureResult.Ok ? feed.LastResult.ToString() :
                    _slowTicks >= 4 ? "slow" : null;
         if (kind != _lastNoteKind)
@@ -653,12 +700,12 @@ public sealed class SendFeedPanel : UserControl
             else Log.Write("Back to normal");
             _lastNoteKind = kind;
         }
-        if (feed.RegionLost) note = " The chosen part isn't in the window any more, so its last picture is being sent. Make the window bigger again, or stop and choose the part again.";
-        else if (feed.RegionClipped) note += " Only some of the chosen part is in the window now, so just that is being sent.";
+        if (feed.RegionLost) note = " The chosen part isn't in the window: sending its last picture.";
+        else if (feed.RegionClipped) note += " Only some of the chosen part is in the window.";
         if (feed.LastResult == CaptureResult.Ok && _source.SelectedItem is CaptureSource { IsMonitor: true } s &&
             Screen.FromControl(this).DeviceName == s.MonitorDevice && FindForm()?.WindowState != FormWindowState.Minimized)
             note += " Tip: minimize this window so it isn't in the picture.";
-        if (feed.AudioLost) note += " Sound source disconnected, so the feed has no sound now. The picture carries on; stop and start the feed to choose another sound.";
+        if (feed.AudioLost) note += " Sound source disconnected: no sound now.";
         _info.Text = line + note;
         _info.ForeColor = note.Length > 0 && feed.LastResult != CaptureResult.Ok || _slowTicks >= 4 ? Color.Firebrick : SystemColors.ControlText;
     }
@@ -758,6 +805,7 @@ public sealed class SendFeedPanel : UserControl
         catch (Exception) { return; }
         if (screen is null) return;
         screen.ShowPointer = _pointer.Checked;
+        screen.Look = _settings.LookFor(source);
         _previewTask = Task.Run(() => PreviewCapture.Grab(screen))
             .ContinueWith(t =>
             {
@@ -864,7 +912,8 @@ public sealed class SendFeedPanel : UserControl
         _choosing = true;
         _areaAll.Enabled = _areaPart.Enabled = _areaChange.Enabled = _start.Enabled = _source.Enabled = _refresh.Enabled = false;
         ShowStatus("Taking a picture of the source…");
-        var grab = Task.Run(() => ScreenCapture.Grab(source));
+        var look = _settings.LookFor(source);
+        var grab = Task.Run(() => ScreenCapture.Grab(source, look));
         var finished = await Task.WhenAny(grab, Task.Delay(TimeSpan.FromSeconds(4))) == grab;
         _choosing = false;
         _areaAll.Enabled = _areaPart.Enabled = _areaChange.Enabled = _source.Enabled = _refresh.Enabled = _feed is null;
@@ -898,7 +947,7 @@ public sealed class SendFeedPanel : UserControl
         if (_boardViewForm is { IsDisposed: false } open) { open.Activate(); return; }
         _boardViewForm = new BoardViewForm(
             () => _source.SelectedItem is CaptureSource src && BoardSize() is { } z
-                ? new BoardViewSource(src, _settings.RegionFor(src), new Size(z.W, z.H), _pointer.Checked) : null);
+                ? new BoardViewSource(src, _settings.RegionFor(src), new Size(z.W, z.H), _pointer.Checked, _settings.LookFor(src)) : null);
         _boardViewForm.FormClosed += (_, _) => _boardViewForm = null;
         _boardViewForm.Show(FindForm());
     }
@@ -908,6 +957,50 @@ public sealed class SendFeedPanel : UserControl
     private sealed record Heading(string Text)
     {
         public override string ToString() => Text;
+    }
+
+    /// <summary>Shows Mouse pointer, or for a webcam its turn and mirror (as saved for that webcam).</summary>
+    private void ShowLook()
+    {
+        var webcam = _source.SelectedItem as CaptureSource is { IsWebcam: true } s ? s : null;
+        _pointerLabel.Text = webcam is null ? "    Mouse pointer" : "    Webcam picture";
+        _pointer.Visible = webcam is null;
+        _lookPanel.Visible = webcam is not null;
+        if (webcam is null) return;
+        var look = _settings.LookFor(webcam);
+        _showingLook = true;
+        try
+        {
+            _turn.SelectedIndex = Math.Max(0, Array.FindIndex(Turns, t => t.Turn == look.Turn));
+            _mirror.Checked = look.Mirror;
+        }
+        finally { _showingLook = false; }
+    }
+
+    /// <summary>The user changed Turn or Mirror: save it for this webcam; the preview shows it within half a second.</summary>
+    private void LookChanged()
+    {
+        if (_showingLook || _feed is not null || _source.SelectedItem is not CaptureSource { IsWebcam: true } webcam) return;
+        var look = new PictureLook(Turns[Math.Max(0, _turn.SelectedIndex)].Turn, _mirror.Checked);
+        var hadPart = _settings.SavedRegionFor(webcam) is not null;
+        _settings.SetLook(webcam, look);
+        ShowRegion();
+        if (hadPart) ShowStatus("The part chosen for this webcam was forgotten, because the picture is turned or mirrored now. Choose it again if you need it.");
+    }
+
+    /// <summary>Asks FFmpeg which webcams there are (off the window's thread) and refills the list if that changed,
+    /// keeping the choice (or picking the saved webcam at start-up). Not while sending, starting or the list is open.</summary>
+    private async Task FindWebcamsAsync()
+    {
+        var before = Webcams.Cached;
+        IReadOnlyList<Webcams.Device> found;
+        try { found = await Task.Run(Webcams.Find); }
+        catch (Exception) { return; }
+        if (IsDisposed || found.SequenceEqual(before)) return;
+        if (_feed is not null || _busy || _choosing || _source.DroppedDown) return;
+        var startupPick = _source.SelectedItem is null && _settings.LastSource?.StartsWith("Webcam: ") == true;
+        FillSources(announce: false);
+        if (startupPick && _source.SelectedItem is CaptureSource && _status.Text == _startupNote) ShowStatus("");
     }
 
     /// <summary>The last item in the Source list: opens the "Add a camera stream" window.</summary>

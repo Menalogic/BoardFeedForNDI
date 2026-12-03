@@ -19,13 +19,20 @@ public sealed record CaptureSource(string Label, string? MonitorDevice, Rectangl
     public bool IsWindow => !IsMonitor && !IsStream;
     public override string ToString() => Label;
 
+    /// <summary>A webcam (found automatically) as a source.</summary>
+    public static CaptureSource Webcam(Webcams.Device d) => new($"Webcam: {d.Label}", null, Rectangle.Empty, IntPtr.Zero, 0, "", d.Address);
+
+    /// <summary>A webcam (not a camera stream you added).</summary>
+    public bool IsWebcam => Webcams.IsWebcam(StreamUrl);
+
     /// <summary>A saved camera stream as a source.</summary>
     public static CaptureSource Camera(SavedCamera c) => new($"Camera: {c.Name}", null, Rectangle.Empty, IntPtr.Zero, 0, "", c.FullUrl() ?? c.Url);
 
     /// <summary>The label without the "Window:" or "Camera:" kind, for the grouped list under its heading.</summary>
     public string ShortLabel =>
         IsWindow && Label.StartsWith("Window: ") ? Label["Window: ".Length..] :
-        IsStream && Label.StartsWith("Camera: ") ? Label["Camera: ".Length..] : Label;
+        IsStream && Label.StartsWith("Camera: ") ? Label["Camera: ".Length..] :
+        IsStream && Label.StartsWith("Webcam: ") ? Label["Webcam: ".Length..] : Label;
 
     /// <summary>What a chosen part (Region of Interest) is remembered under: the monitor, or the app (so a part chosen
     /// in Chrome stays when the tab, and so the window's title, changes).</summary>
@@ -153,6 +160,12 @@ public sealed class ScreenCapture : IDisposable
     private int _winW, _winH;
     private CameraStream? _stream;      // a camera source: the shared reader
     private long _streamPicture = -1;   // the camera picture already in the window buffer
+    private IntPtr _rawBits;            // a camera's picture as it arrives, before turning and mirroring
+    private int _rawW, _rawH;
+    private PictureLook _shownLook;     // the look the window buffer has now
+
+    /// <summary>A webcam's turn and mirror (see <see cref="PictureLook"/>); can change while capturing.</summary>
+    public PictureLook Look { get; set; } = PictureLook.None;
     private Rectangle _monitorBounds;
     private int _framesSinceMonitorCheck;
     private bool _disposed;
@@ -229,8 +242,18 @@ public sealed class ScreenCapture : IDisposable
     private CaptureResult CaptureStream()
     {
         _stream ??= CameraStream.Open(_source.StreamUrl!);
-        var got = _stream.CopyTo(_streamPicture, (w, h) => { EnsureWindowBuffer(w, h); return _winBits; });
-        if (got is not { } picture || _winDc == IntPtr.Zero) return CaptureResult.StreamWaiting;
+        var have = _streamPicture;
+        var got = _stream.CopyTo(have, EnsureRawBuffer);
+        if (got is not { } picture) return CaptureResult.StreamWaiting;
+        var look = Look;
+        if (picture.Number != have || look != _shownLook || _winDc == IntPtr.Zero)
+        {
+            // turned and mirrored into the window buffer (a plain copy when neither is set)
+            var (w, h) = look.Size(_rawW, _rawH);
+            EnsureWindowBuffer(w, h);
+            look.Apply(_rawBits, _rawW, _rawH, _winBits);
+            _shownLook = look;
+        }
         _streamPicture = picture.Number;
         var source = new Size(_winW, _winH);
         var use = RegionMath.Use(Region, source);
@@ -361,6 +384,16 @@ public sealed class ScreenCapture : IDisposable
         _winH = h;
     }
 
+    /// <summary>The buffer a camera picture of <paramref name="w"/> × <paramref name="h"/> arrives in.</summary>
+    private IntPtr EnsureRawBuffer(int w, int h)
+    {
+        if (_rawBits != IntPtr.Zero && w == _rawW && h == _rawH) return _rawBits;
+        if (_rawBits != IntPtr.Zero) Marshal.FreeHGlobal(_rawBits);
+        _rawBits = Marshal.AllocHGlobal((nint)w * h * 4);
+        (_rawW, _rawH) = (w, h);
+        return _rawBits;
+    }
+
     private void FreeWindowBuffer()
     {
         if (_winDc == IntPtr.Zero) return;
@@ -397,14 +430,19 @@ public sealed class ScreenCapture : IDisposable
 
     /// <summary>A still picture of the whole source at its own size, for choosing a part of it. Null if it can't be
     /// captured (closed, minimized or not responding).</summary>
-    public static Bitmap? Grab(CaptureSource source)
+    public static Bitmap? Grab(CaptureSource source, PictureLook look = default)
     {
         try
         {
             if (source.IsStream)
             {
                 var stream = CameraStream.Open(source.StreamUrl!);
-                try { return stream.Still(TimeSpan.FromSeconds(3.5)); }
+                try
+                {
+                    var still = stream.Still(TimeSpan.FromSeconds(3.5));
+                    if (still is not null) look.Apply(still);   // the same turn and mirror as the feed, so the part matches
+                    return still;
+                }
                 finally { stream.Release(); }
             }
             if (source.IsMonitor)
@@ -455,6 +493,7 @@ public sealed class ScreenCapture : IDisposable
         _disposed = true;
         _stream?.Release();
         _stream = null;
+        if (_rawBits != IntPtr.Zero) { Marshal.FreeHGlobal(_rawBits); _rawBits = IntPtr.Zero; }
         FreeWindowBuffer();
         FreeOutput();
     }

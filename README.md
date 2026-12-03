@@ -2,7 +2,7 @@
 
 # Board Feed for NDI®
 
-Send a screen, an app window or a network camera to your video board over NDI®, at exactly the size the board needs,
+Send a screen, an app window, a webcam or a network camera to your video board over NDI®, at exactly the size the board needs,
 and make the DPF file the board's player uses to find it.
 
 Board Feed is a small, free Windows app for schools and venues with LED video boards whose players can show an NDI
@@ -15,9 +15,11 @@ Daktronics-specific; if your board isn't a Daktronics one, pick the feed by name
 
 - **Exact size:** the feed is sent at the size you choose, not your screen's size. The picture keeps its proportions:
   it's fitted inside the board's shape with black bars where needed, never stretched, or you send just part of it.
-- **Monitors, app windows and cameras:** including network cameras such as Hudl sports cameras (RTSP or RTMP).
+- **Monitors, app windows and cameras:** USB webcams (listed by themselves) and network cameras such as Hudl sports
+  cameras (RTSP or RTMP).
 - **The DPF file:** one click makes the `.dpf` file that tells the board's player which NDI feed to show.
-- **Portable:** unzip and run. `BoardFeed.exe` doesn't need .NET; `ffmpeg.exe` beside it is only for cameras.
+- **Portable:** unzip and run. `BoardFeed.exe` doesn't need .NET; `ffmpeg.exe` beside it is only for cameras and
+  webcams.
 - **Private:** no accounts or tracking, and nothing is sent to the internet. It only sends the feed you start, listens
   for NDI feeds on your network, connects to the camera streams you add, saves files where you choose, and keeps its
   settings and a log in `%LOCALAPPDATA%\BoardFeed` (the log never leaves the PC).
@@ -29,7 +31,8 @@ Daktronics-specific; if your board isn't a Daktronics one, pick the feed by name
   in Board Feed.
 - A network the board's player can reach. The first time you start a feed, Windows may ask whether Board Feed can
   use the network: allow it, or the player can't connect.
-- For camera streams only: `ffmpeg.exe` in the same folder as `BoardFeed.exe` (the release zip includes it).
+- For webcams and camera streams only: `ffmpeg.exe` in the same folder as `BoardFeed.exe` (the release zip includes
+  it).
 
 ## Send a feed
 
@@ -40,7 +43,13 @@ Daktronics-specific; if your board isn't a Daktronics one, pick the feed by name
      source, drag the box's corners or edges, drag inside to move it, or use the mouse wheel. The box keeps the
      board's shape, so the part fills the board with no black bars; **Board size (1:1)** makes it pixel for pixel.
      The part is remembered for that monitor, app or camera.
-   - **Cameras:** choose **+ Add a camera stream…** at the end of the list, give it a name and paste its address
+   - **Webcams** are listed under their own **Webcams** heading by themselves, e.g. `Webcam: HD Webcam USB` (virtual cameras such as
+     OBS Virtual Camera too). Board Feed asks each webcam for its sharpest smooth size (up to 1920 × 1080 at 30 frames
+     a second). Only one program can use a webcam at a time: if Teams, Zoom or the Camera app has it, Board Feed says
+     so and picks it up when it's free. **Refresh sources** finds a webcam plugged in later. With a webcam chosen,
+     **Webcam picture** has **Mirror** (flip left to right, like a selfie view) and **Turn** (for a webcam mounted
+     sideways or upside down), remembered for each webcam.
+   - **Camera streams:** under the **Camera streams** heading, choose **+ Add a camera stream…** at the end of the list, give it a name and paste its address
      (for a Hudl camera: its Stream URL from the Hudl app, e.g. `rtsp://10.0.0.21/axis-media/media.amp` or
      `rtmp://10.0.0.22/live/tactical`). This PC must be on the camera's network. If the camera drops out, the board
      keeps its last picture and Board Feed reconnects by itself. A password in the address is saved encrypted for your
@@ -48,10 +57,12 @@ Daktronics-specific; if your board isn't a Daktronics one, pick the feed by name
 2. **Output size (px):** pick a preset (1080p down to 144p) or **Custom size** (even numbers, 16–1920 × 16–1080), then
    the frame rate: 30 (the default), 29.97, 60 or 59.94.
    - **Sound:** Silence by default, or this app's sound only, what the PC plays, or a microphone or line-in. While
-     sending, switch to Silence and back to turn the sound off and on. Camera sound isn't supported yet.
-   - **Mouse pointer:** Off or On (not for cameras).
+     sending, switch to Silence and back to turn the sound off and on. Webcam and camera sound isn't supported yet.
+   - **Mouse pointer:** Off or On (not for webcams or cameras; for a webcam this row is **Webcam picture**).
 3. **NDI feed name:** e.g. `Board`, shown as `YOUR-PC ( Board )`: other computers see the feed as `YOUR-PC (Board)`.
-4. **Start feed.** The preview shows the source before it's shrunk, framed like the board; click it for a larger view.
+4. **Start feed** (the big orange button beside the feed name). While it's sending, it becomes a red **Stop feed**
+   with a pulsing dot, and a red **LIVE on NDI®** badge shows at the top of the window. The preview shows the source
+   before it's shrunk, framed like the board; click it for a larger view.
    The line under it shows the real frame rate and whether anything is receiving the feed, and after a minute with
    nothing connected it says what to check. While a feed runs the PC won't go to sleep, and Stop asks first if
    something is receiving it.
@@ -116,9 +127,9 @@ That makes `publish\BoardFeed.exe` (about 72 MB, runs without .NET installed). F
 release zip).
 
 - `src/BoardFeed/`: the app (C#, WinForms). Screens and windows are captured with Windows GDI and resized on all
-  processor cores; cameras are read with FFmpeg; sending uses the NDI SDK's C API through P/Invoke, with the runtime
+  processor cores; webcams (DirectShow) and cameras are read with FFmpeg; sending uses the NDI SDK's C API through P/Invoke, with the runtime
   found the way NDI's own apps find it (`NDI_RUNTIME_DIR_V6`, then `_V5`).
-- `tests/BoardFeed.Tests/`: the DPF format, output sizes and fitting, the resizer, feed names, camera addresses,
+- `tests/BoardFeed.Tests/`: the DPF format, output sizes and fitting, the resizer, feed names, webcams, camera addresses,
   settings, and the native struct layouts.
 - `tools/ndi-receive/`: a local NDI receiver that reports the exact size, format and frame rate of a feed, for
   checking. `BoardFeed.exe --list <file>` writes the NDI sources it can see.

@@ -11,7 +11,7 @@
     <AssemblyName>BoardFeed</AssemblyName>
     <RootNamespace>BoardFeed</RootNamespace>
     <Product>Board Feed for NDI®</Product>
-    <Version>1.0.0</Version>
+    <Version>1.2.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>BoardFeed.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>

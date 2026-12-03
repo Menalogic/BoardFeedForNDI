@@ -168,13 +168,17 @@ public static class CameraUrl
 
     /// <summary>FFmpeg's arguments: read the stream with little delay, turn it into BGRA pictures at most 1920 wide,
     /// 30 a second, written to standard output. No sound (yet).</summary>
-    public static IReadOnlyList<string> FfmpegArguments(string url)
+    public static IReadOnlyList<string> FfmpegArguments(string url, IReadOnlyList<string>? input = null)
     {
-        var args = new List<string> { "-hide_banner", "-nostdin", "-loglevel", "info" };
-        var scheme = url.Split(':')[0].ToLowerInvariant();
-        if (scheme is "rtsp" or "rtsps") args.AddRange(["-rtsp_transport", "tcp"]);   // steadier than UDP on school networks
-        args.AddRange(["-fflags", "nobuffer", "-flags", "low_delay", "-i", url, "-an", "-sn", "-dn",
-                       "-vf", "fps=30,scale='min(1920,iw)':-2", "-pix_fmt", "bgra", "-f", "rawvideo", "pipe:1"]);
+        var args = new List<string> { "-hide_banner", "-nostdin", "-loglevel", "info", "-fflags", "nobuffer", "-flags", "low_delay" };
+        if (input is not null) args.AddRange(input);   // a webcam: its own input (see Webcams.InputArguments)
+        else
+        {
+            var scheme = url.Split(':')[0].ToLowerInvariant();
+            if (scheme is "rtsp" or "rtsps") args.AddRange(["-rtsp_transport", "tcp"]);   // steadier than UDP on school networks
+            args.AddRange(["-i", url]);
+        }
+        args.AddRange(["-an", "-sn", "-dn", "-vf", "fps=30,scale='min(1920,iw)':-2", "-pix_fmt", "bgra", "-f", "rawvideo", "pipe:1"]);
         return args;
     }
 }
@@ -209,6 +213,7 @@ public sealed class CameraStream
     private long _frameAtMs = -1;
     private long _activityMs;
     private volatile string? _problem = "Connecting to the camera…";
+    private Webcams.Mode? _webcamMode;
 
     private CameraStream(string url)
     {
@@ -329,7 +334,15 @@ public sealed class CameraStream
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = false,
         };
-        foreach (var a in CameraUrl.FfmpegArguments(_url)) info.ArgumentList.Add(a);
+        IReadOnlyList<string> arguments;
+        if (Webcams.FromAddress(_url) is { } webcam)
+        {
+            // asked once: the sharpest size the webcam sends smoothly
+            _webcamMode ??= Webcams.ChooseMode(exe, webcam);
+            arguments = CameraUrl.FfmpegArguments(_url, Webcams.InputArguments(webcam, _webcamMode));
+        }
+        else arguments = CameraUrl.FfmpegArguments(_url);
+        foreach (var a in arguments) info.ArgumentList.Add(a);
         var process = new Process { StartInfo = info };
         if (!process.Start()) { _problem = "FFmpeg didn't start."; return; }
         KillWithApp.Add(process);
@@ -362,7 +375,7 @@ public sealed class CameraStream
 
         (int W, int H) frame;
         try { frame = size.Task.GetAwaiter().GetResult(); }
-        catch (Exception) { _problem = Explain(lastError); return; }
+        catch (Exception) { _problem = Explain(lastError, Webcams.IsWebcam(_url)); return; }
 
         var stream = process.StandardOutput.BaseStream;
         var bytes = frame.W * frame.H * 4;
@@ -382,7 +395,7 @@ public sealed class CameraStream
             Interlocked.Exchange(ref _activityMs, now);
             _problem = null;
         }
-        if (!_closed) _problem = Explain(lastError);
+        if (!_closed) _problem = Explain(lastError, Webcams.IsWebcam(_url));
     }
 
     private static bool IsError(string line) =>
@@ -390,9 +403,13 @@ public sealed class CameraStream
                       RegexOptions.IgnoreCase);
 
     /// <summary>FFmpeg's last error in plain words, for the line under the preview.</summary>
-    internal static string Explain(string? error)
+    internal static string Explain(string? error, bool webcam = false)
     {
         var e = error ?? "";
+        if (webcam)
+            return Regex.IsMatch(e, "Could not find|not found", RegexOptions.IgnoreCase)
+                ? "Webcam not found (unplugged?). Trying again…"
+                : "Webcam busy or unplugged (close Teams, Zoom or Camera). Trying again…";
         string why =
             Regex.IsMatch(e, "401|unauthori|denied|forbidden|403", RegexOptions.IgnoreCase) ? "the camera wants a user name and password (put them in the address)" :
             Regex.IsMatch(e, "refused", RegexOptions.IgnoreCase) ? "the camera refused the connection (is it streaming? is the address right?)" :

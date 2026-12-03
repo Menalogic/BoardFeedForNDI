@@ -46,12 +46,12 @@ public sealed class AboutForm : Form
         layout.Controls.AddRange([
             Line(MainForm.AppName, Theme.Heading),
             Line($"Version {version?.Major}.{version?.Minor}.{version?.Build}"),
-            Line("Sends a screen, app window or network camera to a video board over NDI®, at exactly the size the " +
+            Line("Sends a screen, app window, webcam or network camera to a video board over NDI®, at exactly the size the " +
                  "board needs, and makes the DPF file the board's player uses to find it."),
             Line("No accounts or tracking, and nothing is sent to the internet: it only sends the feed you start, " +
                  "listens for NDI® feeds on your network, connects to the camera streams you add, saves files where you " +
                  "choose, and keeps its settings and a log (never sent anywhere) in %LOCALAPPDATA%\\BoardFeed."),
-            Line("Free software under the MIT Licence. Camera streams use FFmpeg (LGPL), a separate program."),
+            Line("Free software under the MIT Licence. Webcams and camera streams use FFmpeg (LGPL), a separate program."),
             Line(TrademarkNotice),
             ndi,
             licence,

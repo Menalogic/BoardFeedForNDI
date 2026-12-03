@@ -194,7 +194,7 @@ public sealed class BoardPreview : Control
 }
 
 /// <summary>What Board view needs to capture the source itself: the same source, part and pointer setting as the feed.</summary>
-public sealed record BoardViewSource(CaptureSource Source, Rectangle? Region, Size Board, bool ShowPointer);
+public sealed record BoardViewSource(CaptureSource Source, Rectangle? Region, Size Board, bool ShowPointer, PictureLook Look = default);
 
 /// <summary>
 /// The larger view: a big, resizable window (it can be maximized, e.g. on a second monitor) showing the source the way
@@ -258,6 +258,7 @@ public sealed class BoardViewForm : Form
         catch (Exception) { return; }
         var capture = _capture;
         capture.ShowPointer = info.ShowPointer;
+        capture.Look = info.Look;
         _running = Task.Run(() => capture.Capture() == CaptureResult.Gone ? null : capture.Snapshot())
             .ContinueWith(t =>
             {
