@@ -54,7 +54,7 @@ calling anyone.
 - **Distribution:** free public download from the website (owner, 2026-12-02). The GitHub repo
   (Menalogic/BoardFeedForNDI) stays private for now, so the site must not link to it. Uploading the zip, and each deploy,
   still needs the owner's go-ahead.
-- **Release:** 1.2.1 (2026-12-03: new layout, LIVE badge, shorter status, webcam mirror/turn), `BoardFeed-1.2.1-win-x64.zip`, 119 MB, with `BoardFeed.exe`,
+- **Release:** 1.2.2 (2026-12-03: clearer when ffmpeg.exe is missing; 1.2.0 added the new layout, LIVE badge, webcam mirror/turn), `BoardFeed-1.2.2-win-x64.zip`, 119 MB, with `BoardFeed.exe`,
   `ffmpeg.exe` (LGPL v3 build) and licences.
 - **Webcams:** listed under their own "Webcams" heading (above "Camera streams") as "Webcam: <name>", up to 1920 × 1080, sent at 30 fps.
   - No webcam or camera sound yet.
