@@ -17,8 +17,9 @@ tools/ndi-check/
 # test output
 /out/
 
-# the website draft: its screenshots show a real PC name; it goes public once redone (on hold)
-docs/
+# the website (docs/) is tracked; its Vercel link and login token stay local
+docs/.vercel/
+docs/.env*
 
 # the security scan's report folders
 CLAUDE-SECURITY-*/

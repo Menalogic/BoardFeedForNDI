@@ -1,0 +1,12 @@
+{
+  "redirects": [
+    { "source": "/dev", "destination": "/", "permanent": true },
+    { "source": "/dev/(.*)", "destination": "/", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/img/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+    }
+  ]
+}
