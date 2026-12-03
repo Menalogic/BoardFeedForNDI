@@ -78,7 +78,6 @@
   }
   .btn-primary { background: var(--orange); color: var(--navy); }
   .btn-ghost { border-color: var(--line-2); color: var(--white); }
-  .btn-off { background: rgba(238, 243, 250, .08); color: var(--text-2); border-color: var(--line); cursor: not-allowed; }
   .meta { color: var(--muted); font-size: .875rem; margin: 20px 0 0; }
   .pc-note { display: none; color: var(--muted); font-size: .875rem; margin: 8px 0 0; }
 
@@ -481,7 +480,7 @@
         <div class="dl-box">
           <h3>Board Feed for NDI® 1.2.2</h3>
           <p>For Windows 10 and 11 (64-bit).</p>
-          <span class="btn btn-off" aria-disabled="true">Download link coming soon</span>
+          <a class="btn btn-primary" href="https://github.com/Menalogic/BoardFeedForNDI/releases/download/v1.2.2/BoardFeed-1.2.2-win-x64.zip">Download BoardFeed-1.2.2-win-x64.zip</a>
           <p class="warn">First time? Follow the <a href="#setup">setup steps</a>: install NDI® Tools first.</p>
           <p class="warn"><strong>"Windows protected your PC"?</strong> Board Feed isn't code-signed yet, so Windows doesn't know it. If you got it from this page, click <strong>More info</strong>, then <strong>Run anyway</strong>. On a school PC that blocks it, ask your IT staff to allow it.</p>
           <dl class="facts">
@@ -552,7 +551,7 @@
 
 <footer>
   <div class="wrap">
-    <p><strong>Board Feed for NDI®</strong> · © 2026 Menalogic Technologies LLC · MIT licence</p>
+    <p><strong>Board Feed for NDI®</strong> · © 2026 Menalogic Technologies LLC · MIT licence · <a href="https://github.com/Menalogic/BoardFeedForNDI" rel="noopener">Source code on GitHub</a> · <a href="https://github.com/Menalogic/BoardFeedForNDI/releases" rel="noopener">All releases</a></p>
     <p>NDI® is a registered trademark of Vizrt NDI AB. Learn about NDI® at <a href="https://ndi.video/" rel="noopener">ndi.video</a>. Daktronics is a trademark of Daktronics, Inc. Hudl is a trademark of Agile Sports Technologies, Inc. FFmpeg is a trademark of Fabrice Bellard. Board Feed is an independent project and isn't made, endorsed or supported by Vizrt NDI AB, Daktronics or Hudl.</p>
     <p>The download includes FFmpeg under the LGPL v3. Its source code is at <a href="https://github.com/FFmpeg/FFmpeg/commit/b19b76de55" rel="noopener">FFmpeg commit b19b76de55</a>, and the build scripts are at <a href="https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/451e14d68f79cb7aa7916ff7f50961fc306ffb1f" rel="noopener">FFmpeg-Builds</a>. Full details are in <span class="mono">THIRD-PARTY-NOTICES.txt</span> in the zip.</p>
   </div>
