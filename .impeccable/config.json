@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-03T12:45:35.158Z",
         "reason": "Claude, verified in render: .faq wrapper's text is inset 24px by summary and answer padding (padding lives on the children, not the bordered wrapper); detector misses child padding"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/dev/motionsites/index.html"
+        ],
+        "createdAt": "2026-12-03T13:01:42.707Z",
+        "reason": "Claude, verified in renders: .board-screen/.pic hold an image and a centred 'waiting for feed' label (no text near edges); .faq text is inset 24px by summary/answer padding on the children"
       }
     ]
   }
