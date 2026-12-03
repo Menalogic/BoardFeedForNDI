@@ -52,6 +52,8 @@
   /* header, over the scene */
   .top { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--line); }
   [id] { scroll-margin-top: 112px; }
+  /* menu links glide to their section; people who turn motion off get the instant jump */
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   .top .wrap { max-width: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 88px; padding: 0 clamp(20px, 4vw, 56px); }
   .brand { display: flex; align-items: center; gap: 14px; color: var(--white); text-decoration: none; }
   .brand svg { width: 52px; height: 52px; flex: none; }
