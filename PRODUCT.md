@@ -14,7 +14,7 @@ boardfeed.menalogic.com.
 Static HTML/CSS, no build step or framework (owner's choice, 2026-12-02). Hosted on Vercel: project `boardfeed` in the
 Menalogic team, with a GoDaddy CNAME `boardfeed` pointing to Vercel. The site is `docs/` (tracked in git, except its
 Vercel link and token). It went live at https://boardfeed.menalogic.com on 2026-12-03; /dev redirects there. The
-Download button stays "coming soon" until the GitHub release is public.
+Download button points to the versioned GitHub ZIP. Update the download details and add a dated entry under #release-notes for each public version. Keep earlier entries.
 
 ## Users
 
@@ -54,9 +54,9 @@ calling anyone.
 - **Distribution:** free public download (owner, 2026-12-02). Since 2026-12-03 the repo Menalogic/BoardFeedForNDI is
   public, and each version is a GitHub release with the zip attached. The site's Download button links to the release asset.
   Each new release and deploy still needs the owner's go-ahead.
-- **Release:** 1.2.2 (2026-12-03: clearer when ffmpeg.exe is missing; 1.2.0 added the new layout, LIVE badge, webcam mirror/turn), `BoardFeed-1.2.2-win-x64.zip`, 119 MB, with `BoardFeed.exe`,
-  `ffmpeg.exe` (LGPL v3 build) and licences.
-- **Webcams:** listed under their own "Webcams" heading (above "Camera streams") as "Webcam: <name>", up to 1920 × 1080, sent at 30 fps.
+- **Release** 1.3.0 (2026-12-15) adds saved setups, a test pattern, live controls and dark mode.
+  `BoardFeed-1.3.0-win-x64.zip` contains `BoardFeed.exe`, `ffmpeg.exe` (LGPL v3 build), a quick start and licences.
+- **Webcams** appear under Webcam and support up to 1920 × 1080 at 30 fps.
   - No webcam or camera sound yet.
   - Only one program can use a webcam at a time.
   - `ffmpeg.exe` is needed for webcams and camera streams.
@@ -87,10 +87,8 @@ calling anyone.
 
 ## Evidence on Hand
 
-- **App screenshots** (1.0.0, fake scoreboard, PC name painted out) in `docs/dev/img/`: main screen, part picker,
-  sending.
-  - Taken with `tools/ndi-receive/site-shots.ps1` and `BF_DEMO=1`, then cleaned with `tools/ndi-receive/redact.py`.
-  - No Board view screenshot yet.
+- **App screenshots** in `docs/img/` show the 1.3.0 Windows interface with the test pattern, an illustrative
+  basketball feed and example connection data. The neutral computer name is GYM-CONTROL.
 - **Logo files** in `design/logo/files/` (SVG, PNG 16–512 px, lockups, `.ico`).
 - **README.md and the release README.txt:** the factual source for features, requirements and the DPF format.
 - **None:** no customers, testimonials, usage numbers, press or school names. Don't invent any.

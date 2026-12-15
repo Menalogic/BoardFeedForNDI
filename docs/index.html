@@ -11,7 +11,7 @@
 <style>
   /* Cinematic variant (built with the motionsites-web-builder skill, from its "Laptop Portfolio" dive idea).
      Story: the picture on the PC goes up the logo's orange arrow to the video board, then the camera dives into the board.
-     All media is our own: the real 396 x 192 NDI frame and the redacted app screenshots. No outside requests. */
+     All media is our own: the existing example camera image and 1.3.0 interface screenshots with demo data. No outside requests. */
   html, body { background: #08111F; }
   html { color-scheme: dark; }
   /* Keep the first layout if the local fonts miss the initial paint. */
@@ -267,6 +267,7 @@
   .dl-box { background: var(--navy); border: 1px solid var(--line-2); border-radius: 16px; padding: 32px; }
   .dl-box h3 { margin: 0 0 4px; font-family: var(--display); font-size: 2rem; font-weight: 600; line-height: 1.05; }
   .dl-box p { color: var(--text-2); margin: 0 0 20px; }
+  .dl-box .btn { max-width: 100%; }
   .dl-box p.warn { margin: 16px 0 0; font-size: .9375rem; }
   dl.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--line); font-size: .9375rem; }
   dl.facts dt { color: var(--muted); }
@@ -281,6 +282,21 @@
   .req-h { margin: 0 0 12px; font-size: 1.0625rem; font-weight: 500; }
   ul.req { margin: 0 0 24px; padding-left: 20px; color: var(--text-2); }
   ul.req li { margin-bottom: 8px; }
+
+  .history { margin-top: clamp(52px, 7vw, 88px); }
+  .history h2 { font-size: clamp(2rem, 3.5vw, 2.75rem); margin-bottom: 24px; }
+  .release { display: grid; grid-template-columns: minmax(165px, 1fr) minmax(0, 3fr); gap: 16px 32px; border-top: 1px solid var(--line-2); padding: 28px 0; }
+  .release:last-child { padding-bottom: 0; }
+  .release h3 { margin: 0 0 4px; font: 600 1.75rem/1.15 var(--display); }
+  .release time { color: var(--muted); font: 400 .875rem/1.5 var(--mono); }
+  .release p { margin: 0 0 12px; max-width: 66ch; color: var(--text-2); }
+  .release ul { padding: 0; margin: 0 0 14px; color: var(--text-2); list-style: none; max-width: 66ch; }
+  .release li + li { margin-top: 12px; }
+  .release a { font-size: .9375rem; }
+  @media (max-width: 620px) {
+    .release { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
+    .release header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+  }
 
   .faq { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
   details { border-top: 1px solid var(--line); }
@@ -315,7 +331,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#" aria-label="Board Feed for NDI®, top of page">
+    <a class="brand" href="#top" aria-label="Board Feed for NDI®, top of page">
       <svg aria-hidden="true" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
         <rect width="512" height="512" rx="100" fill="#122A47"/>
         <rect x="107" y="68" width="342" height="164" rx="22" fill="#1E3F66" stroke="#FFFFFF" stroke-width="13"/>
@@ -380,7 +396,7 @@
         <span class="board-label" aria-hidden="true">video board · 396 × 192</span>
 
         <div class="monitor" aria-hidden="true">
-          <div class="bezel"><div class="screen"><img src="img/app-camera.png" width="780" height="891" alt=""></div></div>
+          <div class="bezel"><div class="screen"><img src="img/app-camera.png?v=1.3.0" width="880" height="827" alt=""></div></div>
           <div class="neck"></div><div class="foot"></div>
         </div>
       </div>
@@ -430,7 +446,7 @@
   <section id="how" aria-labelledby="how-h">
     <div class="wrap">
       <h2 id="how-h">How it works</h2>
-      <p class="sub">A few minutes of setup before the first game, then five steps. After the first time, just open Board Feed and click Start feed.</p>
+      <p class="sub">Set up the PC once. On game night, open <strong>Saved setups</strong>, load your board, then check the picture and audio before you start.</p>
       <div class="once" id="setup">
         <h3>Before the first game (once)</h3>
         <ol>
@@ -442,18 +458,19 @@
       <div class="steps">
         <div>
           <ol class="how">
-            <li><h3>Pick a source</h3><p>A monitor, an app window, a webcam or a camera stream. Choose <strong>All of it</strong>, or <strong>Part of it</strong> to send one area.</p></li>
-            <li><h3>Type the board's size</h3><p>Pick a preset (1080p down to 144p) or a custom size in pixels, such as 396 × 192. Choose 30 frames a second, or 60 for scrolling ribbons and video.</p></li>
-            <li><h3>Click Start feed</h3><p>The first time, Windows asks whether Board Feed can use the network: click <strong>Allow</strong>, or the board's player can't connect. Your PC now sends the feed, named like <span class="mono">GYM-CONTROL (Board)</span>. A red <strong>LIVE</strong> badge shows while it runs, and the line under the preview shows the real frame rate and how many receivers are connected.</p></li>
+            <li><h3>Pick a source</h3><p>Choose <strong>Monitor</strong>, <strong>Window</strong>, <strong>Webcam</strong> or <strong>Camera / Hudl</strong>. Use <strong>Entire source</strong> or <strong>Select area</strong> to frame the picture. Try <strong>Test pattern</strong> to check the board before sharing a screen.</p></li>
+            <li><h3>Set the board size and name the feed</h3><p>Choose a preset or enter the width and height in pixels, such as 396 × 192. Give the feed a name like <span class="mono">Board</span>. Open <strong>Advanced</strong> to change audio, pointer or frame rate. Start with 30 fps, or try 60 for fast motion.</p></li>
+            <li><h3>Check the preview and click Start feed</h3><p>The button becomes available once the picture is ready. If Windows asks, allow Board Feed on the network your player uses. The feed appears as <span class="mono">GYM-CONTROL (Board)</span> on a PC named GYM-CONTROL. <strong>Waiting for receiver</strong> means the feed is running and nothing has connected yet.</p></li>
             <li><h3>Create the DPF file (Daktronics players)</h3><p>Click <strong>Create DPF file…</strong> and save it. It stays right as long as the feed name and the PC's name don't change. Other NDI® receivers don't need it.</p></li>
             <li><h3>Show it on your board</h3><p>On a Daktronics player, add the DPF file like any other piece of content, for example in Show Control, Display Studio or Venus Control Suite, and play it. On any other NDI® receiver, pick the feed by its name. Then look at the board itself. Blank? See <a href="#feed-missing">The board's player can't see my feed</a>.</p></li>
           </ol>
-          <p class="tip"><strong>Make it readable.</strong> A board has far fewer pixels than a monitor. A whole 1920-wide screen is shrunk about 5× on a 396-wide board, so normal text becomes too small. Send less, but bigger: use <strong>Part of it</strong>, a smaller window, or zoom in (Ctrl + in a browser).</p>
+          <p class="tip"><strong>During a game</strong><br>Choose <strong>Freeze picture</strong> to hold the image while audio continues. <strong>Blackout</strong> sends black and mutes the feed. If you froze the picture first, <strong>Restore freeze</strong> brings it back. Click <strong>Resume video</strong> when you’re ready.</p>
+          <p class="tip"><strong>Make it readable.</strong> A board has far fewer pixels than a monitor. A whole 1920-wide screen is shrunk about 5× on a 396-wide board, so normal text becomes too small. Use <strong>Select area</strong> to frame just the score, choose a smaller window or zoom in with Ctrl + in a browser.</p>
         </div>
         <div class="shots-col">
-          <figure class="shot"><img src="img/app-main.png" width="780" height="891" loading="lazy" alt="The Send a feed tab: the source is a scoreboard window, the output size is a custom 396 by 192, Silence is chosen for sound, and the feed name is Board. The preview shows the scoreboard fitted to the board's shape."><figcaption>Pick a source and the board's size. The preview is framed like the board</figcaption></figure>
-          <figure class="shot"><img src="img/app-sending.png" width="780" height="891" loading="lazy" alt="Board Feed sending the scoreboard as a 396 by 192 feed named Board. A red LIVE badge is in the header, the Start feed button has become a red Stop feed button, and the line under the preview reads 396 by 192, 30 fps, 2 receiving."><figcaption>Live: the LIVE badge, and how many receivers are connected</figcaption></figure>
-          <figure class="shot"><img src="img/app-choose-part.png" width="970" height="607" loading="lazy" alt="The Choose the part to send window: an orange box with handles sits over the scoreboard, keeping the board's shape, with From left, from top, width and height boxes below."><figcaption>Part of it: drag the box, and it keeps the board's shape</figcaption></figure>
+          <figure class="shot"><img src="img/app-main.png?v=1.3.0" width="880" height="781" loading="lazy" alt="Board Feed with Test pattern selected. The color bars show a custom board size of 396 × 192."><figcaption>Check the dimensions with Test pattern before you connect a camera.</figcaption></figure>
+          <figure class="shot"><img src="img/app-choose-part.png?v=1.3.0" width="1228" height="799" loading="lazy" alt="The Select area window with a resizable orange outline around the basketball court."><figcaption>Drag the orange box to frame the action and keep the shape of your video board.</figcaption></figure>
+          <figure class="shot"><img src="img/app-sending.png?v=1.3.0" width="880" height="827" loading="lazy" alt="Board Feed in dark mode showing an example basketball feed, measured frame rate, connections, Freeze picture and Blackout."><figcaption>Example camera feed in dark mode. One receiving app can open multiple NDI® connections.</figcaption></figure>
         </div>
       </div>
     </div>
@@ -462,7 +479,7 @@
   <section id="dpf" aria-labelledby="dpf-h">
     <div class="wrap">
       <h2 id="dpf-h">What's a DPF file?</h2>
-      <p class="sub">A DPF (Dynamic Playlist File) is how Daktronics DMP players handle a live video input. It's a tiny text file the player plays like any other piece of content. It says where the live video comes from: a capture card or, here, an NDI® feed.</p>
+      <p class="sub">A DPF file is how Daktronics DMP players handle a live video input. It's a tiny text file the player plays like any other piece of content. It says where the live video comes from: a capture card or, here, an NDI® feed.</p>
       <div class="grid-2">
         <div class="card">
           <h3>By name (recommended)</h3>
@@ -476,26 +493,26 @@
           <div class="file"><div class="file-name">BF-IP GYM-CONTROL (Board).dpf</div><pre>src=ndi://192.168.1.50:5961</pre></div>
         </div>
       </div>
-      <p class="sub after">Already sending with another program, such as NDI Screen Capture or a replay system? The <strong>DPF files for running feeds</strong> tab lists the NDI® feeds on your PC and saves a DPF file for each one you tick. Daktronics explains DPF files in <a href="https://www.daktronics.com/en-us/support/kb/000004782" rel="noopener">How to configure live video inputs using a .DPF file</a>.</p>
+      <p class="sub after">Already sending with another program, such as NDI Screen Capture or a replay system? The <strong>DPF files for existing NDI® feeds</strong> tab lists the NDI® feeds on your PC and saves a DPF file for each one you tick. Daktronics explains DPF files in <a href="https://www.daktronics.com/en-us/support/kb/000004782" rel="noopener">How to configure live video inputs using a .DPF file</a>.</p>
     </div>
   </section>
 
   <section id="download" aria-labelledby="download-h">
     <div class="wrap">
       <h2 id="download-h">Download</h2>
-      <p class="sub">One zip file. Unzip it anywhere and run <span class="mono">BoardFeed.exe</span>.</p>
+      <p class="sub">Unzip the file and run <span class="mono">BoardFeed.exe</span>. Updating from 1.2.2? Close the old copy first. Use the same Windows account on the same PC to keep your settings.</p>
       <div class="dl">
         <div class="dl-box">
-          <h3>Board Feed for NDI® 1.2.2</h3>
-          <p>For Windows 10 and 11 (64-bit).</p>
-          <a class="btn btn-primary" href="https://github.com/Menalogic/BoardFeedForNDI/releases/download/v1.2.2/BoardFeed-1.2.2-win-x64.zip">Download BoardFeed-1.2.2-win-x64.zip</a>
+          <h3>Board Feed for NDI® 1.3.0</h3>
+          <p>For Windows 10 and 11 (64-bit).<br><a href="#release-notes">What’s new in 1.3.0?</a></p>
+          <a class="btn btn-primary" href="https://github.com/Menalogic/BoardFeedForNDI/releases/download/v1.3.0/BoardFeed-1.3.0-win-x64.zip" aria-label="Download ZIP for Windows, Board Feed 1.3.0, 64-bit">Download ZIP for Windows</a>
           <p class="warn">First time? Follow the <a href="#setup">setup steps</a>: install NDI® Tools first.</p>
           <p class="warn"><strong>"Windows protected your PC"?</strong> Board Feed isn't code-signed yet, so Windows doesn't know it. If you got it from this page, click <strong>More info</strong>, then <strong>Run anyway</strong>. On a school PC that blocks it, ask your IT staff to allow it.</p>
           <dl class="facts">
-            <dt>File</dt><dd><code>BoardFeed-1.2.2-win-x64.zip</code></dd>
-            <dt>Size</dt><dd>119 MB</dd>
-            <dt>Released</dt><dd>3 December 2026</dd>
-            <dt>SHA-256</dt><dd><code>bac3f95425ac63dd2f8151c6fce2d39c42a072bd8cd0e0e022a7c8bbcf1726fc</code></dd>
+            <dt>File</dt><dd><code>BoardFeed-1.3.0-win-x64.zip</code></dd>
+            <dt>Size</dt><dd>119 MiB (124,464,504 bytes)</dd>
+            <dt>Released</dt><dd>15 December 2026</dd>
+            <dt>SHA-256</dt><dd><code>4db606eb7e0b1883bcfbb060f6f09dc52bd1ccbeb071259380c88e30b8636d64</code></dd>
             <dt>Contains</dt><dd><span class="line"><code>BoardFeed.exe</code></span><span class="line"><code>ffmpeg.exe</code>: needed for webcams and cameras only</span><span class="line">Quick-start guide and licences</span></dd>
           </dl>
         </div>
@@ -507,8 +524,37 @@
             <li>A network the board's player can reach. The first time you start a feed, Windows asks whether Board Feed can use the network. Allow it, or the player can't connect.</li>
             <li>For webcams and camera streams: <span class="mono">ffmpeg.exe</span> next to <span class="mono">BoardFeed.exe</span>. It's already in the zip. A network camera must be on this PC's network.</li>
           </ul>
-          <p class="tip"><strong>Check the download (optional).</strong> The SHA-256 is the zip's fingerprint. To make sure your copy is complete and unchanged, open PowerShell in the folder with the zip, run <span class="mono">Get-FileHash BoardFeed-1.2.2-win-x64.zip</span>, and compare the result with the SHA-256 in the download box. If they don't match, delete the zip and download it again.</p>
+          <p class="tip"><strong>Check the download (optional).</strong> The SHA-256 is the zip's fingerprint. To make sure your copy is complete and unchanged, open PowerShell in the folder with the zip, run <span class="mono">Get-FileHash BoardFeed-1.3.0-win-x64.zip</span>, and compare the result with the SHA-256 in the download box. If they don't match, delete the zip and download it again.</p>
         </div>
+      </div>
+
+      <div id="release-notes" class="history" role="region" aria-labelledby="changes-h">
+        <h2 id="changes-h">What’s new</h2>
+        <article class="release" id="v1-3-0" aria-labelledby="version-130">
+          <header>
+            <h3 id="version-130">Version 1.3.0</h3>
+            <time datetime="2026-12-15">15 December 2026</time>
+          </header>
+          <div>
+            <ul>
+              <li><strong>Save a setup for each board.</strong> Bring back the source, crop, size, feed name and audio settings together, or reuse just the size. If two windows have the same title, Board Feed asks you to choose.</li>
+              <li><strong>Check the picture before going live.</strong> Try the new test pattern to see the board’s dimensions. Start feed waits for a picture, and you can switch sources if a preview gets stuck.</li>
+              <li><strong>Hold the picture or go to black.</strong> Freeze picture keeps the sound on. Blackout mutes the feed and works even when the source window stops responding. Stop feed now cuts off audio without waiting for that window.</li>
+              <li><strong>See what’s going out.</strong> The live screen shows the outgoing picture, elapsed time, measured frame rate and NDI® connections. Dark mode makes the controls easier to read in a dim booth.</li>
+            </ul>
+            <a href="https://github.com/Menalogic/BoardFeedForNDI/releases/tag/v1.3.0" rel="noopener">View 1.3.0 on GitHub</a>
+          </div>
+        </article>
+        <article class="release" id="v1-2-2" aria-labelledby="version-122">
+          <header>
+            <h3 id="version-122">Version 1.2.2</h3>
+            <time datetime="2026-12-03">3 December 2026</time>
+          </header>
+          <div>
+            <p><strong>First public release.</strong> Send a monitor, app window, webcam or network camera to a video board at its exact pixel size. Crop the picture, mirror or rotate a webcam, and create DPF files for Daktronics players by name or address.</p>
+            <a href="https://github.com/Menalogic/BoardFeedForNDI/releases/tag/v1.2.2" rel="noopener">View 1.2.2 on GitHub</a>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -528,18 +574,18 @@
           </div></details>
         <details><summary>Can I put a webcam on the board?</summary>
           <div>
-            <p>Yes. Webcams plugged into the PC are listed under <strong>Webcams</strong> in the Source list, as <span class="mono">Webcam: &lt;name&gt;</span>. Virtual cameras such as OBS Virtual Camera appear there too. If you plug one in while Board Feed is open, click <strong>Refresh sources</strong>.</p>
+            <p>Yes. Choose <strong>Webcam</strong> to see connected devices, including virtual cameras such as OBS Virtual Camera. If you plug one in while Board Feed is open, click <strong>Refresh</strong>.</p>
             <p>Board Feed reads the webcam at the sharpest smooth size it offers, up to 1920 × 1080 at 30 frames a second. Only one program can use a webcam at a time: if Teams, Zoom or the Camera app has it, close that program, and Board Feed picks the webcam up by itself. Webcam sound isn't supported yet.</p>
             <p>Webcam upside down or mirrored? With a webcam chosen, use <strong>Mirror</strong> and <strong>Turn</strong> to put the picture the right way round. Board Feed remembers them for each webcam.</p>
           </div></details>
         <details><summary>Can I send a Hudl camera to the board?</summary>
-          <div><p>Yes. Choose <strong>+ Add a camera stream…</strong> at the end of the Source list, give it a name, and paste the camera's Stream URL from the Hudl app (it starts with <span class="mono">rtsp://</span> or <span class="mono">rtmp://</span>). If the camera drops out, the board keeps its last picture and Board Feed reconnects by itself. Camera sound isn't supported yet.</p></div></details>
+          <div><p>Yes. Choose <strong>Camera / Hudl</strong>. The first time, the camera form opens automatically. For another camera, choose <strong>+ Add a camera stream…</strong>. Name it and paste the Stream URL from the Hudl app (it starts with <span class="mono">rtsp://</span> or <span class="mono">rtmp://</span>). If the camera drops out, the board keeps its last picture and Board Feed reconnects by itself. Camera sound isn't supported yet.</p></div></details>
         <details><summary>Can it send sound?</summary>
-          <div><p>Yes: one app's sound, everything the PC plays, or a microphone or line-in. It's silent by default. Sound from webcams and camera streams isn't supported yet.</p></div></details>
+          <div><p>Yes. Open <strong>Advanced</strong> and choose an audio source. You can send one app’s sound, everything the PC plays, a microphone or line-in. The default is Silence. Sound from webcams and camera streams isn't supported yet.</p></div></details>
         <details><summary>What happens if the window I'm sending closes or freezes?</summary>
-          <div><p>If the window closes or the monitor is disconnected, the feed stops and Board Feed tells you. If a window is minimized or frozen, or a camera is reconnecting, the board keeps the last picture until it's back.</p></div></details>
+          <div><p>If the window closes or the monitor is disconnected, the feed stops and Board Feed tells you. If a window is minimized or frozen, or a camera is reconnecting, the feed holds the last picture. <strong>Blackout</strong> sends black and mutes the feed while you check the source. Wait for it to recover before ending blackout, or the last picture may return.</p></div></details>
         <details><summary>I use NDI Screen Capture, and my DPF files stopped working.</summary>
-          <div><p>NDI Screen Capture names its feeds after your graphics card and monitor number, so the names can change when monitors or drivers change. Make new DPF files on the <strong>DPF files for running feeds</strong> tab. Board Feed's own feeds keep the name you give them.</p></div></details>
+          <div><p>NDI Screen Capture names its feeds after your graphics card and monitor number, so the names can change when monitors or drivers change. Make new DPF files on the <strong>DPF files for existing NDI® feeds</strong> tab. Board Feed's own feeds keep the name you give them.</p></div></details>
         <details><summary>Technical details for IT</summary>
           <div><ul>
             <li><strong>Video:</strong> standard NDI® (High Bandwidth, not HX), progressive, at exactly the size you set: presets from 1080p to 144p, or any even size from 16 × 16 to 1920 × 1080.</li>
@@ -559,7 +605,7 @@
 
 <footer>
   <div class="wrap">
-    <p><strong>Board Feed for NDI®</strong> · © 2026 Menalogic Technologies LLC · MIT licence · <a href="https://github.com/Menalogic/BoardFeedForNDI" rel="noopener">Source code on GitHub</a> · <a href="https://github.com/Menalogic/BoardFeedForNDI/releases" rel="noopener">All releases</a></p>
+    <p><strong>Board Feed for NDI®</strong> · © 2026 Menalogic Technologies LLC · MIT licence · <a href="https://github.com/Menalogic/BoardFeedForNDI" rel="noopener">Source code on GitHub</a> · <a href="#release-notes">Release notes</a> · <a href="https://github.com/Menalogic/BoardFeedForNDI/releases" rel="noopener">All releases on GitHub</a></p>
     <p>NDI® is a registered trademark of Vizrt NDI AB. Learn about NDI® at <a href="https://ndi.video/" rel="noopener">ndi.video</a>. Daktronics is a trademark of Daktronics, Inc. Hudl is a trademark of Agile Sports Technologies, Inc. FFmpeg is a trademark of Fabrice Bellard. Board Feed is an independent project and isn't made, endorsed or supported by Vizrt NDI AB, Daktronics or Hudl.</p>
     <p>The download includes FFmpeg under the LGPL v3. Its source code is at <a href="https://github.com/FFmpeg/FFmpeg/commit/b19b76de55" rel="noopener">FFmpeg commit b19b76de55</a>, and the build scripts are at <a href="https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/451e14d68f79cb7aa7916ff7f50961fc306ffb1f" rel="noopener">FFmpeg-Builds</a>. Full details are in <span class="mono">THIRD-PARTY-NOTICES.txt</span> in the zip.</p>
   </div>
