@@ -4,11 +4,14 @@ using System.Text.Json.Serialization;
 namespace BoardFeed;
 
 /// <summary>
-/// Remembers the last save folder and the last feed choices in %LOCALAPPDATA%\BoardFeed\settings.json. Settings from
-/// the app's earlier name (%LOCALAPPDATA%\NdiDpfFiles) are carried over the first time.
+/// Remembers the last save folder and the last feed choices in %LOCALAPPDATA%\BoardFeed\settings.json.
+/// Keep support for settings from the earlier NdiDpfFiles app.
 /// </summary>
 public sealed class Settings
 {
+    public List<BoardSetup> Setups { get; set; } = [];
+    public bool NightMode { get; set; }
+    public int[]? WindowPosition { get; set; }
     public string? LastFolder { get; set; }
     public string? FeedName { get; set; }
     public OutputSize? OutputSize { get; set; }
@@ -80,22 +83,20 @@ public sealed class Settings
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), name);
 
     internal static string FilePath => Path.Combine(Folder("BoardFeed"), "settings.json");
-    private static string OldFilePath => Path.Combine(Folder("NdiDpfFiles"), "settings.json");
 
-    public static Settings Load()
+    public static Settings Load() => LoadFrom(FilePath, Path.Combine(Folder("NdiDpfFiles"), "settings.json"));
+
+    internal static Settings LoadFrom(string path, string legacyPath)
     {
-        foreach (var path in new[] { FilePath, OldFilePath })
+        try
         {
-            try
-            {
-                if (!File.Exists(path)) continue;
-                var s = Clean(JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json) ?? new());
-                if (s.HidLogins) s.Save();   // a password saved in plain text by an earlier version is gone from the file now
-                return s;
-            }
-            catch (Exception) { return new(); }   // a damaged settings file just means starting fresh
+            var from = File.Exists(path) ? path : legacyPath;
+            if (!File.Exists(from)) return new();
+            var s = Clean(JsonSerializer.Deserialize<Settings>(File.ReadAllText(from), Json) ?? new());
+            if (s.HidLogins) s.SaveTo(path);
+            return s;
         }
-        return new();
+        catch (Exception) { return new(); }
     }
 
     /// <summary>Drops values that can't be right (e.g. a size the app doesn't have), so the normal defaults apply.</summary>
@@ -106,52 +107,86 @@ public sealed class Settings
         if (s.CustomWidth is < OutputFormat.MinimumDimension or > OutputFormat.MaximumWidth) s.CustomWidth = null;
         if (s.CustomHeight is < OutputFormat.MinimumDimension or > OutputFormat.MaximumHeight) s.CustomHeight = null;
         if (BoardFeed.FeedName.Problem(s.FeedName) is not null) s.FeedName = null;
+        s.Setups = (s.Setups ?? []).Where(x => x is not null && x.Valid).DistinctBy(x => x.Title, StringComparer.OrdinalIgnoreCase).ToList();
         s.Regions ??= new();
         s.WebcamLooks = (s.WebcamLooks ?? new()).Where(kv => Webcams.IsWebcam(kv.Key) && PictureLook.ValidTurn(kv.Value.Turn))
                                                 .ToDictionary(kv => kv.Key, kv => kv.Value);
         s.RegionsOff ??= new();
         s.Cameras = (s.Cameras ?? new()).Where(c => c is not null && CameraUrl.NameProblem(c.Name) is null && CameraUrl.Problem(c.FullUrl() ?? c.Url) is null)
                                          .DistinctBy(c => c.Name.Trim(), StringComparer.OrdinalIgnoreCase).ToList();
-        // a camera address with its password in plain text (saved by an earlier version): encrypt it now
+        // 1.2.2 masked a password but left URL parameters in the display name
+        // and used that name for crops. Move both keys before changing the name.
         for (var i = 0; i < s.Cameras.Count; i++)
         {
-            var c = s.Cameras[i];
-            if (c.ProtectedUrl is null && CameraUrl.HasLogin(c.Url) && !c.Url.Contains('•'))
+            var camera = s.Cameras[i];
+            var full = camera.FullUrl();
+            if (full is null || !CameraUrl.NeedsProtection(full)) continue;
+            var display = CameraUrl.ForDisplay(full);
+            if (camera.ProtectedUrl is null)
             {
-                s.Cameras[i] = SavedCamera.Create(c.Name, c.Url);
+                var secured = SavedCamera.Create(camera.Name, full);
+                // Never overwrite a working address with just a masked placeholder.
+                if (secured.FullUrl() != full) continue;
+                s.Cameras[i] = secured;
                 s.HidLogins = true;
             }
+            else if (camera.Url != display)
+            {
+                camera.Url = display;
+                s.HidLogins = true;
+            }
+            s.MoveCameraRegion(CameraUrl.MaskLogin(full), CameraUrl.RegionId(full));
         }
-        // saved parts keyed by a camera address with its password: keyed by the hidden form instead
-        foreach (var key in s.Regions.Keys.Where(k => k.StartsWith("camera:") && HasPlainLogin(k[7..])).ToList())
+        // Clean up legacy crop keys even for a camera that has since been removed.
+        s.RegionsOff.RemoveAll(string.IsNullOrWhiteSpace);
+        foreach (var key in s.Regions.Keys.Concat(s.RegionsOff).Distinct().ToArray())
         {
-            var safe = "camera:" + CameraUrl.ForDisplay(key[7..]);
-            s.Regions.TryAdd(safe, s.Regions[key]);
-            s.Regions.Remove(key);
-            s.HidLogins = true;
+            if (!key.StartsWith("camera:", StringComparison.Ordinal)) continue;
+            var url = key[7..];
+            if (CameraUrl.NeedsProtection(url)) s.MoveCameraRegion(url, CameraUrl.RegionId(url));
         }
-        for (var i = 0; i < s.RegionsOff.Count; i++)
-            if (s.RegionsOff[i].StartsWith("camera:") && HasPlainLogin(s.RegionsOff[i][7..]))
-            {
-                s.RegionsOff[i] = "camera:" + CameraUrl.ForDisplay(s.RegionsOff[i][7..]);
-                s.HidLogins = true;
-            }
         return s;
     }
 
-    private static bool HasPlainLogin(string url) => CameraUrl.HasLogin(url) && CameraUrl.ForDisplay(url) != url;
+    private void MoveCameraRegion(string oldId, string newId)
+    {
+        if (oldId == newId) return;
+        var oldKey = "camera:" + oldId;
+        var newKey = "camera:" + newId;
+        if (Regions.Remove(oldKey, out var crop))
+        {
+            Regions.TryAdd(newKey, crop);
+            HidLogins = true;
+        }
+        if (RegionsOff.RemoveAll(key => key == oldKey) > 0)
+        {
+            if (!RegionsOff.Contains(newKey)) RegionsOff.Add(newKey);
+            HidLogins = true;
+        }
+    }
 
     /// <summary>True when loading found camera passwords in plain text and hid them (the file is then saved again).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     internal bool HidLogins { get; private set; }
 
-    public void Save()
+    public event Action? SaveFailed;
+    public bool Save() => SaveTo(FilePath);
+
+    internal bool SaveTo(string path)
     {
+        var tmp = path + "." + Guid.NewGuid() + ".tmp";
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Json));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Json));
+            File.Move(tmp, path, true);
+            return true;
         }
-        catch (Exception) { /* not remembering the choices is not worth an error message */ }
+        catch (Exception)
+        {
+            try { File.Delete(tmp); } catch (Exception) { }
+            SaveFailed?.Invoke();
+            return false;
+        }
     }
 }

@@ -16,7 +16,9 @@ public sealed record CaptureSource(string Label, string? MonitorDevice, Rectangl
     /// <summary>A camera stream (e.g. a Hudl camera's RTSP or RTMP address), read with FFmpeg.</summary>
     public bool IsStream => StreamUrl is not null;
     /// <summary>An app window (not a monitor or camera).</summary>
-    public bool IsWindow => !IsMonitor && !IsStream;
+    public static readonly CaptureSource Pattern = new("Test pattern", null, Rectangle.Empty, IntPtr.Zero);
+    public bool IsPattern => this == Pattern;
+    public bool IsWindow => !IsMonitor && !IsStream && !IsPattern;
     public override string ToString() => Label;
 
     /// <summary>A webcam (found automatically) as a source.</summary>
@@ -36,11 +38,11 @@ public sealed record CaptureSource(string Label, string? MonitorDevice, Rectangl
 
     /// <summary>What a chosen part (Region of Interest) is remembered under: the monitor, or the app (so a part chosen
     /// in Chrome stays when the tab, and so the window's title, changes).</summary>
-    public string RegionKey => IsMonitor ? $"monitor:{MonitorDevice}" : IsStream ? $"camera:{CameraUrl.ForDisplay(StreamUrl!)}" : $"app:{(App.Length > 0 ? App : ShortLabel)}";
+    public string RegionKey => IsMonitor ? $"monitor:{MonitorDevice}" : IsStream ? $"camera:{CameraUrl.RegionId(StreamUrl!)}" : $"app:{(App.Length > 0 ? App : ShortLabel)}";
 
     /// <summary>True when this is the same monitor or window as <paramref name="other"/> (labels can change).</summary>
     public bool SameAs(CaptureSource other) =>
-        IsMonitor ? MonitorDevice == other.MonitorDevice :
+        IsPattern ? other.IsPattern : IsMonitor ? MonitorDevice == other.MonitorDevice :
         IsStream ? StreamUrl == other.StreamUrl && Label == other.Label :
         other.IsWindow && Window == other.Window && ProcessId == other.ProcessId;
 
@@ -63,15 +65,51 @@ public sealed record CaptureSource(string Label, string? MonitorDevice, Rectangl
             }
             return true;
         }, IntPtr.Zero);
-        // windows with the same name are listed once: Windows lists them front to back, so the one kept is the one
-        // in front (to send another, bring it to the front and refresh)
-        list.AddRange(windows.DistinctBy(w => w.Label, StringComparer.CurrentCultureIgnoreCase)
+        // Window titles alone cannot distinguish two instances showing the same document.
+        list.AddRange(Disambiguate(windows)
                              .OrderBy(w => w.Label, StringComparer.CurrentCultureIgnoreCase));
         return list;
     }
 
     /// <summary>"Google Chrome — Inbox (199) - Gmail": the app's name first, then the title without the app name
     /// that many apps add at the end (" - Google Chrome"). For a browser the title is the tab in front.</summary>
+    internal static IEnumerable<CaptureSource> Disambiguate(IEnumerable<CaptureSource> windows) =>
+        windows.GroupBy(w => w.Label, StringComparer.CurrentCultureIgnoreCase)
+            .SelectMany(g => g.Count() == 1 ? g.AsEnumerable() : g.Select(w => w with { OriginalTitle = w.Label, Label = $"{w.Label}  [{w.Window:X}]" }));
+
+    // The picker shows a handle for identical titles. That handle can be recycled
+    // by Windows and must never identify a window across sessions.
+    private string? OriginalTitle { get; init; }
+    private const string ChooseWindow = "choose-window-manually";
+    internal string SavedKey => OriginalTitle != null ? ChooseWindow : MonitorDevice ?? Label;
+
+    internal static int ResolveSaved(IReadOnlyList<CaptureSource> sources, string? key, out bool ambiguous)
+    {
+        ambiguous = false;
+        if (key == null) return -1;
+        // Older previews persisted the picker suffix, including the temporary HWND.
+        if (key == ChooseWindow || (key.StartsWith("Window: ", StringComparison.Ordinal) &&
+            Regex.IsMatch(key, @"  \[[0-9A-Fa-f]+\]$")))
+        {
+            ambiguous = true;
+            return -1;
+        }
+        var match = -1;
+        for (var i = 0; i < sources.Count; i++)
+        {
+            var source = sources[i];
+            if (source.OriginalTitle != null && string.Equals(source.OriginalTitle, key, StringComparison.CurrentCultureIgnoreCase))
+            {
+                ambiguous = true;
+                return -1;
+            }
+            if (source.SavedKey != key) continue;
+            if (match >= 0) { ambiguous = true; return -1; }
+            match = i;
+        }
+        return match;
+    }
+
     public static string WindowLabel(string app, string title)
     {
         foreach (var sep in new[] { " - ", " — ", " – ", " | " })
@@ -230,10 +268,16 @@ public sealed class ScreenCapture : IDisposable
         }
     }
 
+    private bool _patternReady;
     /// <summary>Fills <see cref="Bits"/> with the next picture.</summary>
     public CaptureResult Capture()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_source.IsPattern)
+        {
+            if (!_patternReady) { ProgramOutput.TestCard(Bits, Width, Height); MakeOpaque(Bits); _patternReady = true; }
+            return CaptureResult.Ok;
+        }
         return _source.IsMonitor ? CaptureMonitor() : _source.IsStream ? CaptureStream() : CaptureWindow();
     }
 

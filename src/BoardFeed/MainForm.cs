@@ -18,7 +18,7 @@ public sealed class MainForm : Form
     // two pages switched by buttons under the header (instead of the old Windows tabs)
     private readonly Panel _existingTab = new() { Dock = DockStyle.Fill, Padding = new Padding(16, 12, 16, 12), BackColor = Theme.Card, Visible = false };
     private readonly PageTab _showSend = new("Send a feed");
-    private readonly PageTab _showExisting = new("DPF files for running feeds");
+    private readonly PageTab _showExisting = new("DPF files for existing NDI® feeds");
     private readonly ThemedButton _about = new("About", ButtonKind.Secondary) { Anchor = AnchorStyles.Right, Margin = new Padding(0) };
     public const string AppName = "Board Feed for NDI®";
     private readonly LiveBadge _live = new();   // "● LIVE on NDI®: Board" in the header while sending
@@ -54,12 +54,12 @@ public sealed class MainForm : Form
         // fit short screens (e.g. 1366 × 768 laptops): the Send page scrolls if it doesn't fit
         var scale = DeviceDpi / 96.0;
         var work = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1920, 1040);
-        ClientSize = new Size(780, (int)Math.Min(860, (work.Height - 60) / scale));
-        MinimumSize = new Size(700, 560);
+        ClientSize = new Size(850, (int)Math.Min(860, (work.Height - 60) / scale));
+        MinimumSize = new Size(760, 540);
         Padding = new Padding(0);
         BackColor = Theme.Page;
         ForeColor = Theme.Text;
-        _heading.ForeColor = Theme.Navy;
+        _heading.ForeColor = Theme.Text;
 
         var top = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, AutoSize = true };
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -98,7 +98,15 @@ public sealed class MainForm : Form
         pageArea.Controls.Add(card);
         // the two page tabs, sitting on the white page (no gap below, so the chosen tab joins it)
         var switcher = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(16, 12, 16, 0), BackColor = Theme.Page };
-        switcher.Controls.AddRange([_showSend, _showExisting]);
+        var night = new ThemedButton("Dark mode") { Margin = new Padding(20,4,0,2), Padding = new Padding(8,3,8,3) };
+        switcher.Controls.AddRange([_showSend, _showExisting,night]);
+        void SetNight(bool on)
+        {
+            Theme.Apply(this,on);
+            night.Text = Theme.Dark ? "Light mode" : "Dark mode";
+        }
+        night.Click += (_,_) => { SetNight(!Theme.Dark); _settings.NightMode = Theme.Dark; _settings.Save(); };
+        night.Enabled = !SystemInformation.HighContrast;
         Controls.Add(pageArea);
         Controls.Add(switcher);
         var header = Header();
@@ -112,19 +120,38 @@ public sealed class MainForm : Form
         _showExisting.KeyDown += (_, e) => { if (e.KeyCode == Keys.Left) { _showSend.Focus(); _showSend.PerformClick(); } };
         ShowSelected(existing: false);
         AcceptButton = _send.StartButton;
+        string? activeName = null;
+        _send.LiveStateChanged += state =>
+        {
+            _live.SetState(state);
+            if (activeName == null) return;
+            var title = $"● {state.Text} · {activeName} — {AppName}";
+            if (Text == title) return;
+            Text = title;
+            var tip = $"Board Feed: {state.Text} · {activeName}";
+            _tray.Text = tip.Length <= 127 ? tip : tip[..126] + "…";
+        };
         _send.SendingChanged += name =>
         {
             // Enter mustn't stop a running feed by accident (the Start button becomes Stop while sending)
             if (!_existingTab.Visible) AcceptButton = name is null ? _send.StartButton : null;
             Text = name is null ? AppName : $"● Sending \"{name}\" — {AppName}";
+            activeName = name;
             _live.Show(name);
             var tip = name is null ? "Board Feed (not sending)" : $"Board Feed: sending \"{name}\"";
             _tray.Text = tip.Length <= 127 ? tip : tip[..126] + "…";   // Windows' limit
         };
         SetUpTray();
+        _settings.SaveFailed += () => MessageBox.Show(this, "Windows could not save your settings. Check folder access and free space.", AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         _about.Click += (_, _) => { using var about = new AboutForm(); about.ShowDialog(this); };
         Resize += (_, _) => _status.MaximumSize = new Size(Math.Max(200, _existingTab.ClientSize.Width - 24), 0);
         // search when the list is first shown, not at start-up, so starting a feed isn't slowed down
+        SetNight(_settings.NightMode);
+        if (_settings.WindowPosition is [var x,var y] && Screen.AllScreens.Any(s => s.WorkingArea.Contains(new Rectangle(x,y,Width,Height))))
+        {
+            StartPosition = FormStartPosition.Manual;
+            Location = new Point(x,y);
+        }
         var searched = false;
         async Task ShowPage(bool existing)
         {
@@ -162,6 +189,9 @@ public sealed class MainForm : Form
                 }
             }
             _tray.Visible = false;
+            var pos = WindowState == FormWindowState.Normal ? Location : RestoreBounds.Location;
+            _settings.WindowPosition = [pos.X,pos.Y];
+            _settings.Save();
             Hide();              // stopping can take a few seconds: don't leave a frozen-looking window
             _send.Shutdown();
         };
@@ -401,6 +431,11 @@ public sealed class MainForm : Form
         var folder = ChooseFolder(this, _settings, $"Choose where to save the {names.Count} DPF files (each is named after its feed)");
         if (folder is null) return;
 
+        var existing = names.Select(FileNameFor).Where(n => File.Exists(Path.Combine(folder, n))).ToList();
+        if (existing.Count > 0 && MessageBox.Show(this,
+            $"Replace {existing.Count} existing DPF file(s) in {folder}?\n\n" + string.Join("\n", existing.Take(8)) +
+            (existing.Count > 8 ? "\n…" : ""), AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         var saved = 0;
         var failed = new List<string>();
         // two feed names can turn into the same file name (characters Windows can't use become spaces): save the
@@ -415,7 +450,10 @@ public sealed class MainForm : Form
         {
             try
             {
-                File.WriteAllBytes(Path.Combine(folder, FileNameFor(name)), BytesFor(name));
+                var file = FileNameFor(name);
+                using (var stream = new FileStream(Path.Combine(folder, file),
+                    existing.Contains(file) ? FileMode.Create : FileMode.CreateNew, FileAccess.Write))
+                    stream.Write(BytesFor(name));
                 Log.Write($"DPF file saved ({(byAddress ? "by address " + AddressOf(name) : "by name")}): {Path.Combine(folder, FileNameFor(name))}");
                 saved++;
             }

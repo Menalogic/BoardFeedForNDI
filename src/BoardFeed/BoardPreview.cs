@@ -47,6 +47,7 @@ public sealed class BoardPreview : Control
     }
 
     /// <summary>Draw LED dots when there's room (on by default).</summary>
+    public string? EmptyMessage { get; set; }
     public bool LedLook { get; set; } = true;
 
     /// <summary>Show the picture at its true size (one screen pixel per board pixel).</summary>
@@ -67,6 +68,23 @@ public sealed class BoardPreview : Control
     {
         var g = e.Graphics;
         g.Clear(Surround);
+        if (_picture is null && EmptyMessage is { } hint)
+        {
+            var center = new Point(Width/2,Height/2);
+            var spacing = LogicalToDeviceUnits(16);
+            using var dot = new SolidBrush(Color.FromArgb(34,56,81));
+            for (int y=spacing/2;y<Height;y+=spacing)
+                for (int x=spacing/2;x<Width;x+=spacing)
+                    if (Math.Abs(x-center.X)>LogicalToDeviceUnits(175) || Math.Abs(y-center.Y)>spacing*2)
+                        g.FillRectangle(dot,x,y,2,2);
+            var title = new Rectangle(0,center.Y-spacing*2,Width,spacing*2);
+            const TextFormatFlags flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(g,"Video board preview",Theme.BigBold,title,Color.White,flags);
+            var message = new Rectangle(spacing,center.Y,Math.Max(1,Width-2*spacing),Math.Max(1,Height-center.Y));
+            TextRenderer.DrawText(g,hint,Theme.Body,message,Color.FromArgb(191,211,232),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+            return;
+        }
         var board = _picture?.Size ?? _board;
         if (board.Width <= 0 || board.Height <= 0) return;
 
@@ -209,12 +227,14 @@ public sealed class BoardViewForm : Form
     private readonly System.Windows.Forms.Timer _tick = new() { Interval = 300 };
     private ScreenCapture? _capture;
     private (CaptureSource Source, int W, int H, Rectangle? Region)? _key;
-    private Task? _running;
+    private readonly PreviewJobs _jobs = new();
 
     /// <param name="source">The source, part, board size and pointer setting (null if nothing is chosen).</param>
-    public BoardViewForm(Func<BoardViewSource?> source)
+    private readonly Func<NdiFeed?> _live;
+    public BoardViewForm(Func<BoardViewSource?> source, Func<NdiFeed?> live)
     {
         _source = source;
+        _live = live;
         Text = "Larger view — " + MainForm.AppName;
         Icon = AppIcon.Load();
         BackColor = Color.FromArgb(24, 24, 24);
@@ -237,15 +257,37 @@ public sealed class BoardViewForm : Form
 
     private new void Refresh()
     {
-        if (WindowState == FormWindowState.Minimized) return;
+        if (!Visible || WindowState == FormWindowState.Minimized) { ReleaseCapture(); return; }
+        if (_live() is { } feed)
+        {
+            ReleaseCapture();
+            _view.Board = new Size(feed.Format.Width, feed.Format.Height);
+            _view.Picture = feed.Snapshot();
+            _note.Text = $"Outgoing picture   ·   {feed.Format.Width} × {feed.Format.Height}   ·   Esc closes";
+            return;
+        }
         var info = _source();
-        if (info is null) { _view.Picture = null; ShowNote(); return; }
+        if (info is null) { ReleaseCapture(); _view.Picture = null; ShowNote(); return; }
         _view.Board = info.Board;
-        if (_running is { IsCompleted: false }) return;
+        if (_key is { } previous && (!previous.Source.SameAs(info.Source) || previous.Region != info.Region))
+        {
+            ReleaseCapture();
+            _view.Picture = null;
+        }
+        if (_jobs.Busy(info.Source))
+        {
+            if (_jobs.Stalled)
+            {
+                _view.Picture = null;
+                _note.Text = "Source isn't responding. Choose another source in Board Feed.";
+            }
+            return;
+        }
         // capture the source at this window's size, in the board's shape (same framing as the feed, not shrunk to it)
         var area = _view.ClientSize;
         var fit = OutputFormat.Fit(info.Board.Width, info.Board.Height, Math.Min(area.Width, 2560), Math.Min(area.Height, 1440));
         if (fit.Width < 16 || fit.Height < 16) return;
+        if (info.Source.IsPattern) fit = (0, 0, info.Board.Width, info.Board.Height);
         try
         {
             if (_capture is null || _key is not { } k || !k.Source.SameAs(info.Source) || k.W != fit.Width || k.H != fit.Height || k.Region != info.Region)
@@ -259,18 +301,26 @@ public sealed class BoardViewForm : Form
         var capture = _capture;
         capture.ShowPointer = info.ShowPointer;
         capture.Look = info.Look;
-        _running = Task.Run(() => capture.Capture() == CaptureResult.Gone ? null : capture.Snapshot())
+        _jobs.Start(info.Source, Task.Run(() => capture.Capture() == CaptureResult.Ok ? capture.Snapshot() : null)
             .ContinueWith(t =>
             {
                 var picture = t.IsCompletedSuccessfully ? t.Result : null;
                 try
                 {
                     if (IsDisposed || !IsHandleCreated) { picture?.Dispose(); return; }
-                    BeginInvoke(() => { if (picture is not null && capture == _capture) _view.Picture = picture; else picture?.Dispose(); });
+                    BeginInvoke(() => { if (capture == _capture && _live() == null) _view.Picture = picture; else picture?.Dispose(); });
                 }
                 catch (InvalidOperationException) { picture?.Dispose(); }
-            }, TaskScheduler.Default);
+            }, TaskScheduler.Default));
         ShowNote();
+    }
+
+    private void ReleaseCapture()
+    {
+        if (_capture is not { } capture) return;
+        _capture = null;
+        _key = null;
+        _jobs.Detach(capture);
     }
 
     private void ShowNote()
@@ -286,9 +336,7 @@ public sealed class BoardViewForm : Form
         if (disposing)
         {
             _tick.Dispose();
-            var capture = _capture;
-            if (_running is { IsCompleted: false } r) r.ContinueWith(_ => capture?.Dispose(), TaskScheduler.Default);
-            else capture?.Dispose();
+            ReleaseCapture();
         }
         base.Dispose(disposing);
     }

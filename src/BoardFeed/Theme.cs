@@ -12,13 +12,50 @@ public static class Theme
     public static readonly Color OrangeHover = Color.FromArgb(0xFF, 0x9E, 0x2E);
     public static readonly Color Red = Color.FromArgb(0xC6, 0x28, 0x28);
     public static readonly Color RedHover = Color.FromArgb(0xD9, 0x3A, 0x3A);
-    public static readonly Color Page = Color.FromArgb(0xF4, 0xF6, 0xF9);
-    public static readonly Color Card = Color.White;
-    public static readonly Color Text = Color.FromArgb(0x1F, 0x29, 0x37);
-    public static readonly Color Muted = Color.FromArgb(0x5F, 0x6B, 0x7A);
-    public static readonly Color Border = Color.FromArgb(0xD3, 0xDA, 0xE3);
-    public static readonly Color Hover = Color.FromArgb(0xE8, 0xEE, 0xF5);
+    public static Color Good => Dark ? Color.LightGreen : Color.FromArgb(10,105,75);
+    public static Color Warning => Dark ? Color.Gold : Color.FromArgb(144,78,0);
+    public static Color Error => Dark ? Color.LightSalmon : Color.Firebrick;
+    public static bool Dark { get; set; }
+    public static Color Page => Dark ? Color.FromArgb(12,22,36) : Color.FromArgb(0xF4, 0xF6, 0xF9);
+    public static Color Card => Dark ? Color.FromArgb(23,38,58) : Color.White;
+    public static Color Text => Dark ? Color.FromArgb(238,243,251) : Color.FromArgb(0x1F, 0x29, 0x37);
+    public static Color Muted => Dark ? Color.FromArgb(184,201,222) : Color.FromArgb(0x5F, 0x6B, 0x7A);
+    public static Color Border => Dark ? Color.FromArgb(74,96,125) : Color.FromArgb(0xD3, 0xDA, 0xE3);
+    public static Color Hover => Dark ? Color.FromArgb(45,64,90) : Color.FromArgb(0xE8, 0xEE, 0xF5);
 
+    public static Color Ink => Dark ? Text : Navy;
+
+    internal static void StyleFields(Control root)
+    {
+        if (SystemInformation.HighContrast) return;
+        if (root is TextBoxBase or NumericUpDown or ListBox or ComboBox)
+        {
+            root.BackColor = Dark ? Page : SystemColors.Window;
+            root.ForeColor = Text;
+        }
+        foreach (Control child in root.Controls) StyleFields(child);
+    }
+
+    internal static void Apply(Control root, bool night)
+    {
+        Color[] Colors() => [Page, Card, Text, Muted, Border, Hover, Error, Good, Warning];
+        var before = Colors();
+        Dark = night && !SystemInformation.HighContrast;
+        var after = Colors();
+        void Paint(Control c)
+        {
+            if (c.BackColor == Navy) { c.Invalidate(true); return; }
+            int bg = Array.IndexOf(before,c.BackColor), fg = Array.IndexOf(before,c.ForeColor);
+            if (bg >= 0) c.BackColor = after[bg];
+            if (fg >= 0) c.ForeColor = after[fg];
+            foreach (Control child in c.Controls) Paint(child);
+        }
+        Paint(root);
+        StyleFields(root);
+        root.Invalidate(true);
+    }
+
+    public static readonly Font Caption = new("Segoe UI Semibold", 8.5F);
     public static readonly Font Body = new("Segoe UI", 10F);
     public static readonly Font Bold = new("Segoe UI Semibold", 10F);
     public static readonly Font Heading = new("Segoe UI Semibold", 13F);
@@ -46,6 +83,8 @@ public sealed class ThemedButton : Button
 {
     private ButtonKind _kind;
     private bool _hover, _down;
+    public string? Symbol { get; init; }
+    private static readonly Font Symbols = new("Segoe MDL2 Assets", 11f);
 
     public ThemedButton(string text, ButtonKind kind = ButtonKind.Secondary)
     {
@@ -68,6 +107,7 @@ public sealed class ThemedButton : Button
         get => _kind;
         set
         {
+            if (_kind == value) return;
             _kind = value;
             Font = PickFont();
             Invalidate();
@@ -127,6 +167,13 @@ public sealed class ThemedButton : Button
             if (border != Color.Transparent) { using var pen = new Pen(border); g.DrawPath(pen, path); }
         }
         var textArea = r;
+        if (Symbol is { } symbol)
+        {
+            int inset = LogicalToDeviceUnits(21);
+            TextRenderer.DrawText(g, symbol, Symbols, new Rectangle(LogicalToDeviceUnits(5), 0, inset, Height),
+                text, TextFormatFlags.NoPadding | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            textArea = new Rectangle(inset, 0, Width - inset, Height);
+        }
         if (_pulse)
         {
             // the dot sits left of the text; the text shifts right by the same amount to stay centred as a pair
@@ -158,15 +205,15 @@ public sealed class ThemedButton : Button
                      ? (SystemColors.Highlight, SystemColors.HighlightText, SystemColors.HighlightText)
                      : (SystemColors.ButtonFace, SystemColors.ControlText, SystemColors.ControlText);
         if (!Enabled)
-            return _kind == ButtonKind.Subtle ? (Color.Transparent, Theme.Muted, Color.Transparent) : (Color.FromArgb(0xE5, 0xE8, 0xEC), Color.FromArgb(0x9A, 0xA3, 0xAE), Color.Transparent);
+            return _kind == ButtonKind.Subtle ? (Color.Transparent, Theme.Muted, Color.Transparent) : (Theme.Hover, Theme.Muted, Color.Transparent);
         var lit = _hover || _down;
         return _kind switch
         {
             ButtonKind.Accent => (lit ? Theme.OrangeHover : Theme.Orange, Theme.Navy, Color.Transparent),
-            ButtonKind.Primary => (lit ? Theme.NavyHover : Theme.Navy, Color.White, Color.Transparent),
+            ButtonKind.Primary => (lit ? Theme.NavyHover : Theme.Dark ? Color.FromArgb(39,93,153) : Theme.Navy, Color.White, Color.Transparent),
             ButtonKind.Danger => (lit ? Theme.RedHover : Theme.Red, Color.White, Color.Transparent),
-            ButtonKind.Subtle => (lit ? Theme.Hover : Color.Transparent, Theme.Navy, Color.Transparent),
-            _ => (lit ? Theme.Hover : Color.White, Theme.Navy, Theme.Border),
+            ButtonKind.Subtle => (lit ? Theme.Hover : Color.Transparent, Theme.Ink, Color.Transparent),
+            _ => (lit ? Theme.Hover : Theme.Card, Theme.Ink, Theme.Border),
         };
     }
 
@@ -233,7 +280,7 @@ public sealed class PageTab : Button
             g.SmoothingMode = SmoothingMode.None;
             using (var bar = new SolidBrush(hc ? SystemColors.Highlight : Theme.Orange))
                 g.FillRectangle(bar, 5, 0, Width - 10, Math.Max(3, LogicalToDeviceUnits(3)));
-            text = hc ? SystemColors.WindowText : Theme.Navy;
+            text = hc ? SystemColors.WindowText : Theme.Ink;
         }
         else
         {
@@ -243,7 +290,7 @@ public sealed class PageTab : Button
                 using var fill = new SolidBrush(hc ? SystemColors.Highlight : Theme.Hover);
                 g.FillPath(fill, path);
             }
-            text = hc ? (_hover ? SystemColors.HighlightText : SystemColors.ControlText) : _hover ? Theme.Navy : Theme.Muted;
+            text = hc ? (_hover ? SystemColors.HighlightText : SystemColors.ControlText) : _hover ? Theme.Ink : Theme.Muted;
         }
         TextRenderer.DrawText(g, Text, Font, new Rectangle(0, 2, Width, Height - 2), text,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
@@ -295,7 +342,7 @@ public sealed class HelpIconButton : Button
         var hc = SystemInformation.HighContrast;
         var lit = _hover || _down || Focused;
         var color = hc ? (lit ? SystemColors.Highlight : SystemColors.ControlText)
-                       : lit ? Theme.Navy : Color.FromArgb(0x7A, 0x86, 0x96);
+                       : lit ? Theme.Ink : Color.FromArgb(0x7A, 0x86, 0x96);
         var box = ClientRectangle;
         if (IconFont.Length > 0)
         {
@@ -368,11 +415,21 @@ public sealed class OnOffSwitch : FlowLayoutPanel
 }
 
 /// <summary>The "on air" sign in the header while a feed is going out: a red pill with a pulsing white dot and
-/// "LIVE on NDI®: &lt;name&gt;". Steady when Windows' animations are off. Screen readers hear its text.</summary>
+/// "Sending · &lt;name&gt;". Steady when Windows' animations are off. Screen readers hear its text.</summary>
 public sealed class LiveBadge : Control
 {
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 50 };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+
+    private Color _fill = Color.FromArgb(18,112,91);
+    internal void SetState(LiveState state)
+    {
+        var color = state.Health switch { Health.Error => Theme.Red, Health.Good => Color.FromArgb(18,112,91), _ => Color.FromArgb(139,75,0) };
+        if (_fill == color && Text == state.Text) return;
+        _fill = color;
+        Text = AccessibleName = state.Text;
+        SizeBadge();
+    }
 
     public LiveBadge()
     {
@@ -389,8 +446,13 @@ public sealed class LiveBadge : Control
     public void Show(string? feedName)
     {
         if (feedName is null) { Visible = false; _timer.Stop(); return; }
-        Text = $"LIVE on NDI®: {(feedName.Length > 24 ? feedName[..23] + "…" : feedName)}";
+        Text = $"Sending · {(feedName.Length > 16 ? feedName[..15] + "…" : feedName)}";
         AccessibleName = $"Live: sending the NDI feed {feedName}";
+        SizeBadge();
+    }
+
+    private void SizeBadge()
+    {
         var t = TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
         var d = Math.Max(8, Font.Height / 2);
         Size = new Size(t.Width + d + LogicalToDeviceUnits(34), t.Height + LogicalToDeviceUnits(12));
@@ -406,7 +468,7 @@ public sealed class LiveBadge : Control
         g.Clear(Parent?.BackColor ?? Theme.Navy);
         var hc = SystemInformation.HighContrast;
         using (var path = ThemedButton.Rounded(new Rectangle(0, 0, Width - 1, Height - 1), Height / 2))
-        using (var fill = new SolidBrush(hc ? SystemColors.Highlight : Theme.Red))
+        using (var fill = new SolidBrush(hc ? SystemColors.Highlight : _fill))
             g.FillPath(fill, path);
         var text = hc ? SystemColors.HighlightText : Color.White;
         var d = Math.Max(8, Font.Height / 2);

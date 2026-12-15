@@ -37,7 +37,7 @@ public sealed class CameraDialog : Form
             new() { Text = t, AutoSize = true, MaximumSize = new Size(470, 0), ForeColor = muted ? Theme.Muted : Theme.Text, Margin = new Padding(0, top, 0, 4) };
 
         var layout = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
-        layout.Controls.Add(Line("Camera name (shown in the Source list)"));
+        layout.Controls.Add(Line("Camera name (shown under Camera / Hudl)"));
         layout.Controls.Add(_name);
         layout.Controls.Add(Line("Stream address", top: 12));
         layout.Controls.Add(_url);
@@ -78,16 +78,18 @@ public sealed class CameraDialog : Form
             var url = _url.Text.Trim();
             // the address as shown, with its password hidden, wasn't changed: keep the saved one
             var keep = editing is not null && url == editing.Url && editing.FullUrl() is { } full ? full : null;
-            if (keep is null && url.Contains('•')) { _problem.Text = "Type the address again with its password, or without one."; return; }
+            if (keep is null && url.Contains('•')) { _problem.Text = "Paste the complete stream address again, including any login or access token."; return; }
             url = keep ?? url;
             var problem = CameraUrl.NameProblem(name) ?? CameraUrl.Problem(url) ??
                           (_otherNames.Contains(name, StringComparer.OrdinalIgnoreCase) ? "There's already a camera with that name." : null);
             if (problem is not null) { _problem.Text = problem; return; }
             Camera = SavedCamera.Create(name, url);
+            if (Camera.FullUrl() != url) { _problem.Text = "Windows could not protect this address. Camera was not saved."; return; }
             DialogResult = DialogResult.OK;
         };
         AcceptButton = save;
         CancelButton = cancel;
+        Theme.StyleFields(this);
         ResumeLayout(false);
         PerformLayout();
     }

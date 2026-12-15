@@ -13,7 +13,7 @@ public sealed record FeedOptions(AudioChoice Audio, bool ShowPointer, bool Muted
 /// Sends one live NDI® feed (NDI High Bandwidth, the normal NDI sender, not HX): captures a monitor or window, fits
 /// it into the exact output size and sends those pixels with a frame descriptor of the same size. NDI's clock paces
 /// the frames at the chosen rate. On Stop it sends a few fully transparent frames (as CueGem does), then removes the
-/// feed. A capture that's stuck in a frozen app can't block stopping: the feed is cleaned up when the capture returns.
+/// feed. A blocked capture cannot hold up the sender or its shutdown.
 /// </summary>
 public sealed class NdiFeed : IDisposable
 {
@@ -24,7 +24,7 @@ public sealed class NdiFeed : IDisposable
     private Task? _stopTask;
 
     private readonly ScreenCapture _capture;
-    private readonly object _captureLock = new();
+    private CaptureWorker? _worker;
     private readonly object _nativeLock = new();
     private readonly Thread _thread;
     private readonly IntPtr _sender;
@@ -36,6 +36,15 @@ public sealed class NdiFeed : IDisposable
     private readonly IntPtr[] _sendBuffers = new IntPtr[2];
     private int _nextBuffer;
     private bool _asyncPending;
+    private readonly object _published = new();
+    private IntPtr _lastBuffer;
+    internal PictureControl Picture { get; } = new();
+    public PictureMode Mode => Picture.Requested;
+    private volatile PictureMode _publishedMode;
+    public PictureMode PublishedMode => _publishedMode;
+    public TimeSpan Elapsed => _clock.Elapsed;
+    private long _lastSentMs;
+    public double SecondsSinceSend => (_clock.ElapsedMilliseconds - Interlocked.Read(ref _lastSentMs)) / 1000d;
     private volatile float _level;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private volatile bool _stopping;
@@ -44,6 +53,8 @@ public sealed class NdiFeed : IDisposable
     private int _cleanedUp;
     private long _framesSent;
     private long _lastGoodFrameMs;
+    private volatile bool _hasPicture;
+    public bool HasPicture => _hasPicture;
 
     public OutputFormat Format { get; }
     /// <summary>The name in brackets, e.g. "Board".</summary>
@@ -61,7 +72,9 @@ public sealed class NdiFeed : IDisposable
     /// <summary>The sound being sent, or Silence (no sound is sent at all).</summary>
     public AudioChoice Audio { get; }
     /// <summary>Mute while sending: silence goes out instead of the sound, so receivers keep the same sound stream.</summary>
-    public bool Muted { get; set; }
+    private volatile bool _muted;
+    public bool Muted { get => _muted; set => _muted = value; }
+    internal bool AudioClosed => _stopping || Volatile.Read(ref _cleanedUp) != 0;
     /// <summary>True when the chosen part doesn't fit the source any more (see <see cref="ScreenCapture.RegionClipped"/>).</summary>
     public bool RegionClipped => _capture.RegionClipped;
 
@@ -80,7 +93,7 @@ public sealed class NdiFeed : IDisposable
     /// <summary>The source being sent.</summary>
     public CaptureSource Source { get; }
 
-    /// <summary>True while a feed couldn't be stopped cleanly yet (its capture was stuck), so NDI mustn't be shut
+    /// <summary>True while a feed couldn't be stopped cleanly yet (its sender was stuck), so NDI mustn't be shut
     /// down under it; NdiFinder.Dispose checks this.</summary>
     public static bool AnyAbandoned => Volatile.Read(ref _abandoned) > 0;
 
@@ -95,11 +108,11 @@ public sealed class NdiFeed : IDisposable
         Source = source;
         Audio = options.Audio;
         Muted = options.Muted;
-        _sendBuffers[0] = Marshal.AllocHGlobal(format.Width * format.Height * 4);
-        _sendBuffers[1] = Marshal.AllocHGlobal(format.Width * format.Height * 4);
-        _capture = new ScreenCapture(source, format.Width, format.Height) { ShowPointer = options.ShowPointer && !source.IsStream, Region = options.Region, Look = options.Look };
         try
         {
+            _sendBuffers[0] = Marshal.AllocHGlobal(format.Width * format.Height * 4);
+            _sendBuffers[1] = Marshal.AllocHGlobal(format.Width * format.Height * 4);
+            _capture = new ScreenCapture(source, format.Width, format.Height) { ShowPointer = options.ShowPointer && !source.IsStream, Region = options.Region, Look = options.Look };
             NdiFinder.UseInstalledRuntime();
             if (!Native.NDIlib_initialize()) throw new InvalidOperationException("The NDI® Runtime couldn't start on this PC.");
             var nameUtf8 = Marshal.StringToCoTaskMemUTF8(name);
@@ -117,7 +130,7 @@ public sealed class NdiFeed : IDisposable
                 catch { Native.NDIlib_send_destroy(_sender); throw; }
             }
         }
-        catch { _capture.Dispose(); FreeSendBuffers(); throw; }
+        catch { _capture?.Dispose(); FreeSendBuffers(); throw; }
         _thread = new Thread(Run) { IsBackground = true, Name = "NDI feed", Priority = ThreadPriority.AboveNormal };
     }
 
@@ -146,31 +159,48 @@ public sealed class NdiFeed : IDisposable
         catch (Exception) { return null; }   // an older runtime without this call: discovery still finds the name
     }
 
-    private void Run()
+    private unsafe void Run()
     {
         try
         {
-            while (!_stopping)
+            var bytes = checked(Format.Width * Format.Height * 4);
+            var latest = GC.AllocateUninitializedArray<uint>(bytes / 4, pinned: true);
+            latest.AsSpan().Fill(0xff000000);
+            _worker = new CaptureWorker(_capture.Capture, _capture.Dispose);
+            fixed (uint* data = latest)
             {
-                CaptureResult result;
-                lock (_captureLock) result = _capture.Capture();
-                LastResult = result;
-                if (result == CaptureResult.Ok) Interlocked.Exchange(ref _lastGoodFrameMs, _clock.ElapsedMilliseconds);
-                if (result == CaptureResult.Gone) { Error = _capture.GoneReason; break; }
-                if (_stopping) break;   // Stop was clicked while capturing: don't send another picture
-                // anything else keeps sending the last picture, so the board keeps the feed
-                SendFrameAsync(_capture.Bits);
-                Interlocked.Increment(ref _framesSent);
+                var pixels = (IntPtr)data;
+                Action copy = () => Buffer.MemoryCopy((void*)_capture.Bits, (void*)pixels, bytes, bytes);
+                while (!_stopping)
+                {
+                    // Prefetch during the clocked NDI send. Give a late capture a short
+                    // grace period, but never wait for one to apply a picture change.
+                    var result = _worker.Read(Mode != PublishedMode ? 0 : FramesSent == 0 ? 16 : 3, copy);
+                    if (result == CaptureResult.Gone) { Error = _capture.GoneReason; break; }
+                    if (result.HasValue) LastResult = result.Value;
+                    if (result == CaptureResult.Ok)
+                    {
+                        _hasPicture = true;
+                        Interlocked.Exchange(ref _lastGoodFrameMs, _clock.ElapsedMilliseconds);
+                    }
+                    else if (result == null && SecondsSinceGoodFrame > 2)
+                        LastResult = Source.IsWindow ? CaptureResult.NotResponding :
+                            Source.IsStream ? CaptureResult.StreamWaiting : CaptureResult.Failed;
+                    if (_stopping) break;
+                    SendFrameAsync(pixels);
+                    Interlocked.Increment(ref _framesSent);
+                }
             }
         }
         catch (Exception ex) { Error = $"The feed stopped: {ex.Message}"; }
         finally
         {
+            _worker?.Dispose();
             bool mine;
             lock (_exitLock) { _exited = true; mine = _abandonedHere; }
             if (mine)
             {
-                // Stop gave up waiting for this thread; finish the clean-up now that the capture has returned
+                // Stop gave up waiting for this thread; finish the clean-up now that the sender has returned
                 Cleanup();
                 Interlocked.Decrement(ref _abandoned);
             }
@@ -197,10 +227,13 @@ public sealed class NdiFeed : IDisposable
         var buffer = _sendBuffers[_nextBuffer];
         _nextBuffer ^= 1;
         var bytes = (long)Format.Width * Format.Height * 4;
-        Buffer.MemoryCopy((void*)pixels, (void*)buffer, bytes, bytes);
+        var mode = Picture.Render(buffer, pixels, _lastBuffer, (int)bytes);
         var frame = Frame(buffer);
         Native.NDIlib_send_send_video_async_v2(_sender, ref frame);
         _asyncPending = true;
+        // The next write uses the other buffer. Publish only after NDI accepts this one.
+        lock (_published) { _lastBuffer = buffer; _publishedMode = mode; }
+        Interlocked.Exchange(ref _lastSentMs, _clock.ElapsedMilliseconds);
     }
 
     private Native.VideoFrameV2 Frame(IntPtr pixels) => new()
@@ -227,11 +260,11 @@ public sealed class NdiFeed : IDisposable
     /// thread; NDI allows sending sound and pictures from different threads.</summary>
     private void SendAudio(float[] interleaved, int frames)
     {
-        if (Volatile.Read(ref _cleanedUp) != 0) return;
+        if (AudioClosed) return;
         var peak = 0f;
         for (var i = 0; i < frames * 2; i++) peak = Math.Max(peak, Math.Abs(interleaved[i]));
         _level = Math.Max(peak, _level * 0.9f);
-        var gain = Muted ? 0f : 10f;
+        var gain = Muted || Mode == PictureMode.Blackout || PublishedMode == PictureMode.Blackout ? 0f : 10f;
         if (_planar.Length != frames * 2) _planar = new float[frames * 2];
         for (var i = 0; i < frames; i++)
         {
@@ -243,7 +276,7 @@ public sealed class NdiFeed : IDisposable
         Monitor.Enter(_nativeLock);
         try
         {
-            if (Volatile.Read(ref _cleanedUp) != 0) return;
+            if (AudioClosed) return;
             var frame = new Native.AudioFrameV3
             {
                 SampleRate = AudioCapture.SampleRate, Channels = AudioCapture.Channels, Samples = frames,
@@ -255,34 +288,36 @@ public sealed class NdiFeed : IDisposable
         finally { Monitor.Exit(_nativeLock); pin.Free(); }
     }
 
-    /// <summary>How many receivers are connected right now. Advisory: a monitor app counts too.</summary>
+    /// <summary>Connections reported by NDI. A single receiving app can open more than one.</summary>
     public int Receivers
     {
         get { lock (_nativeLock) return Volatile.Read(ref _cleanedUp) != 0 ? 0 : Native.NDIlib_send_get_no_connections(_sender, 0); }
     }
 
-    /// <summary>A copy of the picture being sent, for the preview. Null when a capture is in progress, so the window
-    /// never waits on a slow or frozen app.</summary>
+    /// <summary>Copy the last submitted buffer without waiting on the capture thread.</summary>
     public Bitmap? Snapshot()
     {
-        if (!Monitor.TryEnter(_captureLock, 0)) return null;
-        try { return Volatile.Read(ref _cleanedUp) != 0 ? null : _capture.Snapshot(); }
-        finally { Monitor.Exit(_captureLock); }
+        lock (_published)
+        {
+            if (_lastBuffer == IntPtr.Zero || Volatile.Read(ref _cleanedUp) != 0) return null;
+            using var view = new Bitmap(Format.Width, Format.Height, Format.Width * 4,
+                System.Drawing.Imaging.PixelFormat.Format32bppRgb, _lastBuffer);
+            return new Bitmap(view);
+        }
     }
 
-    /// <summary>Stops sending (see <see cref="StopAsync"/>) and waits for it.</summary>
     public void Dispose() => StopAsync().Wait();
 
     /// <summary>Stops sending: waits up to 5 s for the last frame, sends transparent frames, removes the feed. Every
     /// caller (Stop, closing the window, the feed ending by itself) gets the same task, so nothing can shut NDI down
-    /// while the clean-up is still running. If the capture is stuck in a frozen app, the task finishes anyway and
-    /// the clean-up happens when the capture returns.</summary>
+    /// while the clean-up is still running. If the native send itself stalls, cleanup runs when it returns.</summary>
     public Task StopAsync()
     {
         lock (_stopLock)
         {
             if (_stopTask is not null) return _stopTask;
             _stopping = true;
+            _audio?.RequestStop();
             Interlocked.Increment(ref _stopping_count);
             _stopTask = Task.Run(() =>
             {
@@ -326,9 +361,9 @@ public sealed class NdiFeed : IDisposable
         catch (Exception) { /* removing the feed below matters more than the clean-up frames */ }
         finally { Marshal.FreeHGlobal(transparent); }
         lock (_nativeLock) Native.NDIlib_send_destroy(_sender);
-        FreeSendBuffers();   // only now: NDI may use a buffer until the sender is flushed or gone
+        lock (_published) FreeSendBuffers();   // only now: NDI may use a buffer until the sender is flushed or gone
         // NDIlib_destroy is left to NdiFinder.Dispose when the window closes (initialize may be called many times)
-        lock (_captureLock) _capture.Dispose();
+        if (_worker == null) _capture.Dispose(); // worker owns capture once started
     }
 
     internal static class Native

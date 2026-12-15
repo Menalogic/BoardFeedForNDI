@@ -5,7 +5,7 @@
 Send a screen, an app window, a webcam or a network camera to your video board over NDI®, at exactly the size the board needs,
 and make the DPF file the board's player uses to find it.
 
-Board Feed is a small, free Windows app for schools and venues with LED video boards whose players can show an NDI
+Board Feed is a small, free Windows app for schools and venues with video boards whose players can show an NDI
 feed (for example a Daktronics DMP player). Pick a source, type the board's size (say 396 × 192), click
 **Start feed**, then **Create DPF file**.
 
@@ -24,6 +24,8 @@ Daktronics-specific; if your board isn't a Daktronics one, pick the feed by name
   for NDI feeds on your network, connects to the camera streams you add, saves files where you choose, and keeps its
   settings and a log in `%LOCALAPPDATA%\BoardFeed` (the log never leaves the PC).
 
+[Download Board Feed for Windows](https://boardfeed.menalogic.com/#download) · [What’s new in each release](https://boardfeed.menalogic.com/#release-notes)
+
 ## What you need
 
 - Windows 10 or 11 (64-bit).
@@ -36,36 +38,42 @@ Daktronics-specific; if your board isn't a Daktronics one, pick the feed by name
 
 ## Send a feed
 
-1. **Source:** pick a monitor, an app window or a camera. While the list is open, each screen shows its monitor
+1. **Source** — Choose **Monitor**, **Window**, **Webcam** or **Camera / Hudl**. **Test pattern** lets you check
+   the size without a camera or an open window. While the monitor menu is open, each screen shows its monitor
    number. For a window, only its inside is sent, not the title bar, and it keeps working behind other windows. A
    browser window sends whichever tab is in front.
-   - **Area:** **All of it**, or **Part of it** to send one area (Region of Interest). On a still picture of the
+   - **Area** — Choose **Entire source** or **Select area** to send a crop. On a still picture of the
      source, drag the box's corners or edges, drag inside to move it, or use the mouse wheel. The box keeps the
      board's shape, so the part fills the board with no black bars; **Board size (1:1)** makes it pixel for pixel.
      The part is remembered for that monitor, app or camera.
-   - **Webcams** are listed under their own **Webcams** heading by themselves, e.g. `Webcam: HD Webcam USB` (virtual cameras such as
+   - **Webcam** lists connected webcams such as `HD Webcam USB` (virtual cameras such as
      OBS Virtual Camera too). Board Feed asks each webcam for its sharpest smooth size (up to 1920 × 1080 at 30 frames
      a second). Only one program can use a webcam at a time: if Teams, Zoom or the Camera app has it, Board Feed says
-     so and picks it up when it's free. **Refresh sources** finds a webcam plugged in later. With a webcam chosen,
+     so and picks it up when it's free. **Refresh** finds a webcam plugged in later. With a webcam chosen,
      **Webcam picture** has **Mirror** (flip left to right, like a selfie view) and **Turn** (for a webcam mounted
      sideways or upside down), remembered for each webcam.
-   - **Camera streams:** under the **Camera streams** heading, choose **+ Add a camera stream…** at the end of the list, give it a name and paste its address
+   - **Camera / Hudl** opens the camera dialog the first time. To add another, choose **+ Add a camera stream…**. Give it a name and paste its address
      (for a Hudl camera: its Stream URL from the Hudl app, e.g. `rtsp://10.0.0.21/axis-media/media.amp` or
      `rtmp://10.0.0.22/live/tactical`). This PC must be on the camera's network. If the camera drops out, the board
      keeps its last picture and Board Feed reconnects by itself. A password in the address is saved encrypted for your
      Windows account and shown as `•••`. **Edit camera…** changes or removes it.
-2. **Output size (px):** pick a preset (1080p down to 144p) or **Custom size** (even numbers, 16–1920 × 16–1080), then
-   the frame rate: 30 (the default), 29.97, 60 or 59.94.
-   - **Sound:** Silence by default, or this app's sound only, what the PC plays, or a microphone or line-in. While
+2. **Board size** — Pick a preset (1080p down to 144p) or **Custom size** (even numbers, 16–1920 × 16–1080), then
+   open **Advanced** to pick the frame rate. Choose 30 (the default), 29.97, 60 or 59.94.
+   - **Audio** defaults to Silence. You can select just the chosen app, everything this PC plays, or a microphone or line-in. While
      sending, switch to Silence and back to turn the sound off and on. Webcam and camera sound isn't supported yet.
-   - **Mouse pointer:** Off or On (not for webcams or cameras; for a webcam this row is **Webcam picture**).
-3. **NDI feed name:** e.g. `Board`, shown as `YOUR-PC ( Board )`: other computers see the feed as `YOUR-PC (Board)`.
-4. **Start feed** (the big orange button beside the feed name). While it's sending, it becomes a red **Stop feed**
-   with a pulsing dot, and a red **LIVE on NDI®** badge shows at the top of the window. The preview shows the source
-   before it's shrunk, framed like the board; click it for a larger view.
-   The line under it shows the real frame rate and whether anything is receiving the feed, and after a minute with
-   nothing connected it says what to check. While a feed runs the PC won't go to sleep, and Stop asks first if
-   something is receiving it.
+   - **Mouse pointer** is available for windows and monitors. For a webcam this row becomes **Webcam picture**.
+3. **Feed name** — Enter a name such as `Board`. Other computers see `YOUR-PC (Board)`.
+   Use **Saved setups** to remember a source, area, board size, feed name, picture and audio choices.
+   **Use size only** leaves your other choices alone. If two windows share a title, choose the window again.
+4. **Start feed** becomes available when a picture is ready. Check the preview and audio first.
+   The live screen shows the outgoing picture, elapsed time, measured output frame rate and NDI® connections.
+   One receiving app can open multiple connections. **Waiting for receiver** means the feed is running with none.
+   Check your video board to confirm what the audience sees.
+   - **Freeze picture** holds the outgoing image and keeps audio playing. **Resume video** returns to the source.
+   - **Blackout** sends black and mutes audio. If you froze first, **Restore freeze** brings back the held image.
+     Check the source before ending blackout. A stalled source may still show its last picture.
+   - **Copy name** copies the full NDI® name. Click the preview for a larger view.
+   - **Dark mode** changes the controls on this PC without changing the feed.
 5. **Create DPF file…** asks how the player should find the feed:
    - **By name** (recommended): `BF-Name YOUR-PC (Board).dpf`. It stays right as long as the feed name and the PC's
      name don't change.
@@ -81,13 +89,13 @@ monitor is disconnected, the feed stops and the app tells you. A minimized or fr
 reconnecting, or a chosen part that's no longer in the window keeps its last picture on the board until it's back.
 
 **Readable on the board:** the board only has its own pixels (e.g. 396 × 192), so a whole 1920-wide monitor is shrunk
-about 5× and normal-size text becomes too small to read. Send less, bigger: **Part of it**, a smaller window, or zoom
+about 5× and normal-size text becomes too small to read. Send less, bigger: **Select area**, a smaller window, or zoom
 the content (Ctrl + in a browser).
 
 **Something not working?** About → **Open the log folder** shows `log.txt`: when feeds started and stopped and why,
 when receivers connected, camera dropouts, slow frame rates and DPF files saved.
 
-## DPF files for running feeds
+## DPF files for existing NDI® feeds
 
 The second tab makes DPF files for feeds other programs already send (for example NDI Screen Capture or a replay
 system). It lists this PC's NDI feeds (tick **Show feeds from other computers too** for the whole network); tick the
@@ -98,7 +106,7 @@ or drivers change; make new DPF files when they do.
 
 ## The DPF file
 
-A DPF (Dynamic Playlist File) is how Daktronics DMP players (DMP-5000 and DMP-8000 series, run from Show Control,
+A DPF file is how Daktronics DMP players (DMP-5000 and DMP-8000 series, run from Show Control,
 Display Studio or Venus Control Suite) handle a live video input: a small text file the player plays like any other
 piece of content. It says where the live video comes from: a capture card, or here an NDI feed. See Daktronics'
 article [How to configure live video inputs using a .DPF file](https://www.daktronics.com/en-us/support/kb/DD4548673).

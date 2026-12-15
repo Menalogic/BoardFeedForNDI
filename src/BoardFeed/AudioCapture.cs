@@ -205,9 +205,11 @@ public sealed class AudioCapture : IDisposable
         }
     }
 
+    public void RequestStop() => _stopping = true;
+
     public void Dispose()
     {
-        _stopping = true;
+        RequestStop();
         var stopped = !_thread.IsAlive || Thread.CurrentThread == _thread || _thread.Join(TimeSpan.FromSeconds(2));
         if (stopped) _ready.Dispose();   // a stuck sound thread may still use it: leave it for the app's exit
     }

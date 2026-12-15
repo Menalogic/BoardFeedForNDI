@@ -18,7 +18,7 @@ public sealed class SavedCamera
     /// <summary>A camera with this address: a password is kept only in <see cref="ProtectedUrl"/>.</summary>
     public static SavedCamera Create(string name, string url)
     {
-        if (!CameraUrl.HasLogin(url)) return new SavedCamera { Name = name, Url = url };
+        if (!CameraUrl.NeedsProtection(url)) return new SavedCamera { Name = name, Url = url };
         // with a login: only the hidden form is saved in plain text, the full address only encrypted
         return new SavedCamera { Name = name, Url = CameraUrl.ForDisplay(url), ProtectedUrl = Secret.Protect(url) };
     }
@@ -143,7 +143,20 @@ public static class CameraUrl
 
     /// <summary>The address with any password hidden, for showing on screen and for saving in plain text:
     /// "rtsp://admin:•••@10.0.0.5/stream".</summary>
+    public static bool NeedsProtection(string url) => HasLogin(url) || url.IndexOfAny(['?', '#']) >= 0;
+
+    public static string RegionId(string url) => url.IndexOfAny(['?', '#']) < 0 ? ForDisplay(url) :
+        "id-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(url)));
+
     public static string ForDisplay(string url)
+    {
+        var suffix = url.IndexOfAny(['?', '#']);
+        if (suffix >= 0) url = url[..suffix] + "?•••";
+        return MaskLogin(url);
+    }
+
+    // Also used to recognize the old display form when upgrading saved areas.
+    internal static string MaskLogin(string url)
     {
         if (Login(url) is not { } login) return url;
         var user = url.Substring(login.Start, login.Length).Split(':')[0];
